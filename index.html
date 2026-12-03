@@ -296,12 +296,12 @@ const CARDAPIO = [
 /* ===== OFERTAS DO DIA (0 domingo, 1 segunda ... 6 sábado). Dia sem oferta mostra o Big Big Cebola =====
    tipo "frete": pediu [min] dos itens/categoria, entrega grátis
    tipo "leve3": a cada 3 da categoria, o mais barato sai de graça
-   tipo "brinde": a cada [min] da categoria, ganha [brinde]
+   tipo "brinde": pediu [min] da categoria, ganha [brinde] (máximo [max] por pedido; sem max = a cada [min])
    tipo "acrescimo": o acréscimo [acrescimo] sai por [valor] em 1 lanche por pedido (lanches:true = qualquer lanche) */
 const OFERTAS = {
   1: {tipo:"frete", itens:["xpunk"], min:2, chamada:"Segunda do X Punk", texto:"Pediu 2 X Punk, a entrega é grátis", abrir:"xpunk", img:"img/burger.jpg"},
   2: {tipo:"leve3", itens:["dog"], semAcrescimo:true, chamada:"Terça do Dog", texto:"Pediu 2 Dogs simples, ganha o 3º", abrir:"dog", img:"img/dog.jpg"},
-  3: {tipo:"brinde", cat:"monster", min:2, brinde:"Funada 2 L", chamada:"Quarta do Monster", texto:"A cada 2 Monster, ganha 1 Funada 2 L", ir:"monster"},
+  3: {tipo:"brinde", cat:"monster", min:2, max:1, brinde:"Funada 2 L", chamada:"Quarta do Monster", texto:"Pediu 2 Monster, ganha 1 Funada 2 L (1 por pedido)", ir:"monster"},
   4: {tipo:"acrescimo", lanches:true, acrescimo:"Hambúrguer artesanal", valor:4, chamada:"Quinta do Burguer", texto:"Acréscimo de hambúrguer por R$ 4 em qualquer lanche (1 por pedido)", ir:"lanches", img:"img/burger.jpg"}
 };
 /* ======================================================== */
@@ -521,7 +521,11 @@ function totals(){
     const ls = cart.filter(l => naOferta(ITEMS[l.id]) && !(OF.semAcrescimo && l.det.some(d => d.startsWith("+ ")))), n = ls.reduce((s,l) => s + l.q, 0);
     if (OF.tipo === "frete") { gratis = n >= OF.min; if (n && !gratis) dica = `Falta${OF.min-n>1?"m":""} ${OF.min-n} para a entrega grátis (${OF.chamada}).`; }
     if (OF.tipo === "leve3") { const u = ls.flatMap(l => Array(l.q).fill(l.unit)).sort((a,b) => a-b); desc = u.slice(0, Math.floor(n/3)).reduce((s,v) => s+v, 0); if (n % 3 === 2) dica = "Coloque mais 1 Dog simples e ele sai de graça!"; if (OF.semAcrescimo && cart.some(l => naOferta(ITEMS[l.id]) && l.det.some(d => d.startsWith("+ ")))) dica = (dica ? dica + " " : "") + "Dog com acréscimo não entra na oferta."; }
-    if (OF.tipo === "brinde") { brindes = Math.floor(n / OF.min); if (n % OF.min) dica = `Mais ${OF.min - n % OF.min} Monster e você ganha 1 ${OF.brinde}!`; }
+    if (OF.tipo === "brinde") {
+      brindes = Math.floor(n / OF.min); if (OF.max) brindes = Math.min(brindes, OF.max);
+      if (OF.max && brindes >= OF.max) { if (n > OF.min * OF.max) dica = `${OF.chamada}: o brinde é ${OF.max} ${OF.brinde} por pedido.`; }
+      else if (n % OF.min) dica = `Mais ${OF.min - n % OF.min} Monster e você ganha 1 ${OF.brinde}!`;
+    }
   }
   const taxa = entrega && tx != null && !gratis ? tx : 0;
   return {qtd, sub, taxa, desc, gratis, brindes, dica, total: sub - desc + taxa, entrega, b, bairro, combinar: combinar && !gratis};
