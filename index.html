@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lancheria — Cardápio</title>
+<meta name="description" content="Cardápio da Lancheria, hamburgueria express em Presidente Venceslau. Monte seu pedido e envie pelo WhatsApp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&family=Lobster&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lanchonete de bairro com fome de noite, chapa quente, direto ao ponto
+   IDEA: a lousa preta do cardápio da Lancheria, com letra amarela e fogo nas bordas
+   PICTURE: o Big Big de verdade, grande, saindo da tábua, com brasa embaixo
+   COLOUR and TYPE: preto carvão, amarelo-gema, laranja brasa; Lobster na marca, Archivo Black nos títulos
+   LAYOUT: topo com foto e destaque, trilho de categorias fixo, cartões em lista, sacola fixa embaixo */
+:root{color-scheme:dark;--bg:#0d0c0b;--card:#1a1714;--card2:#221e1a;--ink:#f6efe4;--soft:#b9ad9c;--line:#2e2822;--yel:#ffc21a;--ora:#ff6a13;--grn:#22a35a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:100px}
+h1,h2,h3{margin:0;line-height:1.05;font-weight:400}
+h2,.hl{font-family:"Archivo Black",Archivo,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(4vw,16px)}
+.hero{position:relative;background:radial-gradient(120% 80% at 70% 100%,#3a1505 0,#0d0c0b 60%);overflow:hidden}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(90deg,var(--ora),var(--yel),var(--ora))}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:28px;align-items:center;padding-block:28px 36px}
+.brand{font-family:Lobster,cursive;color:var(--yel);font-size:clamp(52px,9vw,88px);line-height:1;text-shadow:0 3px 0 #7a3a00}
+.tag{font-weight:700;color:var(--soft);margin-top:6px}
+.lead{font-size:17px;margin:14px 0 0;max-width:38ch}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+.pill{background:var(--card2);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:600;white-space:nowrap;text-decoration:none;color:var(--ink)}
+.pill.on{background:var(--grn);border-color:var(--grn);color:#fff}
+.pill.off{background:#3a1a12;border-color:#5a2a1c}
+.cta{display:inline-flex;align-items:center;gap:8px;margin-top:22px;background:var(--yel);color:#1a1200;border-radius:14px;padding:14px 22px;font-weight:700;text-decoration:none;min-height:48px}
+.photo{position:relative}
+.photo img{width:100%;height:auto;aspect-ratio:828/462;object-fit:cover;border-radius:20px;display:block;box-shadow:0 24px 60px -20px #ff6a1366}
+.badge{position:absolute;left:14px;bottom:-18px;right:auto;background:var(--card);border:2px solid var(--yel);border-radius:16px;padding:10px 14px;display:flex;align-items:center;gap:14px;max-width:calc(100% - 28px)}
+.badge b{display:block;font-family:"Archivo Black",sans-serif;font-weight:400;color:var(--yel);font-size:18px}
+.badge span{font-size:13px;color:var(--soft)}
+.badge i{display:inline-block;font-style:normal;background:var(--ora);color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;margin-bottom:4px}
+.badge s,.pr s{color:var(--soft);font-weight:400;margin-right:6px}
+.pr em{font-style:normal;font-size:12px;background:var(--ora);color:#fff;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+.badge button{background:var(--ora);color:#fff;border:0;border-radius:12px;min-height:44px;padding:0 14px;font-weight:700;white-space:nowrap}
+.cats{position:sticky;top:0;z-index:5;background:rgba(13,12,11,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.cats .wrap{display:flex;gap:8px;overflow-x:auto;padding-block:12px;scrollbar-width:none}
+.cats a{flex:none;text-decoration:none;color:var(--ink);border:2px solid var(--line);border-radius:99px;padding:8px 15px;font-weight:700;font-size:15px}
+.cats a.act{background:var(--yel);border-color:var(--yel);color:#1a1200}
+.search{margin:22px 0 0;width:100%;padding:13px 16px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-size:16px}
+.info{margin-top:12px;color:var(--soft);font-size:14px}
+section.cat{padding-top:34px;scroll-margin-top:68px}
+.ch{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.ch img{width:72px;height:56px;object-fit:cover;border-radius:12px}
+.ch h2{font-size:clamp(26px,4vw,32px);color:var(--yel)}
+.ch p{margin:2px 0 0;color:var(--soft);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:start}
+.item h3{font-weight:700;font-size:17px}
+.item p{margin:0;color:var(--soft);font-size:14px;grid-column:1}
+.item .pr{font-weight:700;font-size:17px;white-space:nowrap;grid-column:1;color:var(--yel)}
+.item .ctl{grid-column:2;grid-row:1/span 3;align-self:center;display:grid;justify-items:center;gap:4px}
+.item .n{font-size:12px;color:var(--yel);font-weight:700}
+.add{background:var(--ora);color:#fff;border:0;border-radius:12px;min-width:48px;min-height:48px;font-size:24px;font-weight:700;line-height:1}
+.empty{color:var(--soft);padding:24px 0}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:12px max(4vw,16px) calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#0d0c0b 30%);display:none}
+.bar.show{display:block}
+.bar button{width:100%;max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;background:var(--yel);color:#1a1200;border:0;border-radius:16px;padding:14px 18px;font-weight:700;font-size:17px;min-height:54px;box-shadow:0 10px 30px #000a}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.7);display:none;align-items:flex-end;justify-content:center}
+.sheet.show{display:flex}
+.panel{background:var(--bg);border-top:4px solid var(--yel);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom))}
+.panel header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px}
+.panel h2{font-size:24px}
+.panel .d{color:var(--soft);font-size:14px;margin:4px 0 0}
+.x{flex:none;background:var(--card);border:1px solid var(--line);border-radius:12px;width:44px;height:44px;font-size:18px}
+fieldset{border:0;padding:0;margin:18px 0 0}
+legend,label.l{font-weight:700;display:block;margin-bottom:8px}
+legend small{font-weight:400;color:var(--soft)}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.opt{position:relative;border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:600;min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card)}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt:has(input:checked){border-color:var(--yel);background:#2a2208}
+.opt:has(input:focus-visible){outline:3px solid var(--yel)}
+.opt em{font-style:normal;color:var(--soft);font-size:14px;white-space:nowrap}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
+.f{margin-top:14px}
+.f input,.f textarea,.f select{width:100%;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:16px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px}
+.qty{display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:2px}
+.qty button{width:42px;height:42px;border:0;border-radius:10px;background:var(--card2);font-size:20px;font-weight:700}
+.qty span{min-width:24px;text-align:center;font-weight:700}
+.big{flex:1;background:var(--ora);color:#fff;border:0;border-radius:14px;min-height:52px;font-weight:700;font-size:16px;padding:0 14px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.line b{font-weight:700}.line small{grid-column:1;color:var(--soft);font-size:13px}
+.line .v{white-space:nowrap;font-weight:700;text-align:right}
+.line .qty{grid-column:2;justify-self:end}
+.tot{display:grid;gap:4px;margin:14px 0}
+.tot div{display:flex;justify-content:space-between;gap:12px}.tot .g{font-size:20px;font-weight:700;color:var(--yel)}
+.promo{background:#2a1d06;border:1px dashed var(--yel);border-radius:12px;padding:10px 12px;color:var(--yel);font-weight:600;font-size:14px;margin:0 0 12px}
+.err{color:#ff8a65;font-weight:600;min-height:1.5em;margin:10px 0 0}
+.send{display:block;text-align:center;text-decoration:none;background:var(--grn);color:#fff;border-radius:14px;padding:16px;font-weight:700;font-size:17px;margin-top:6px}
+.note{font-size:13px;color:var(--soft);margin-top:10px}
+.pix{margin-top:14px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px;justify-items:center;text-align:center}
+.pix .qr{width:min(240px,100%);background:#fff;border-radius:12px;padding:6px}
+.pix .qr svg{display:block;width:100%;height:auto}
+.pix .val{font-size:22px;font-weight:700;color:var(--yel)}
+.pix p{margin:0;font-size:14px;color:var(--soft)}
+.pix code{display:block;width:100%;word-break:break-all;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--soft);text-align:left;max-height:80px;overflow:auto}
+.pix button{width:100%;background:var(--yel);color:#1a1200;border:0;border-radius:12px;min-height:50px;font-weight:700;font-size:16px}
+.pix ol{margin:0;padding-left:20px;text-align:left;font-size:14px;color:var(--soft);justify-self:stretch}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--yel);border-radius:12px;padding:10px 16px;font-weight:600;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+footer{margin-top:48px;padding:28px 0;border-top:1px solid var(--line);color:var(--soft);font-size:14px;display:grid;gap:6px}
+footer .brand{font-size:36px;text-shadow:none}
+footer a{color:var(--yel)}
+@media(max-width:700px){.hero .wrap{grid-template-columns:1fr;padding-top:20px}.photo{order:-1;margin-bottom:22px}.brand{font-size:64px}}
+@media(prefers-reduced-motion:no-preference){.hero::after{background-size:200% 100%;animation:brasa 4s linear infinite}@keyframes brasa{to{background-position:200% 0}}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1 class="brand" id="nome">Lancheria</h1>
+      <div class="tag" id="tag">Hamburgueria express · Presidente Venceslau</div>
+      <p class="lead">Escolha seu lanche, monte do seu jeito e mande o pedido pronto no nosso WhatsApp.</p>
+      <div class="meta">
+        <span class="pill" id="status" hidden></span>
+        <span class="pill" id="taxa"></span>
+        <span class="pill">Av. Tiradentes, 264</span>
+        <a class="pill" id="insta" href="https://www.instagram.com/lancheriapv/" target="_blank" rel="noopener">@lancheriapv</a>
+      </div>
+      <a class="cta" href="#especiais">Ver cardápio</a>
+    </div>
+    <div class="photo">
+      <img id="heroImg" src="img/bigbig.jpg" alt="Lanche Big Big da Lancheria com salsichas, ovos, carne, bacon e queijo" width="828" height="462">
+      <div class="badge">
+        <div><i id="hoje" hidden></i><b id="dTit">Big Big Cebola</b><span id="dTxt">Quase 1 kg de lanche · R$ 45,00</span></div>
+        <button type="button" id="dBtn" data-open="bigbig">Quero</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="cats" aria-label="Categorias"><div class="wrap" id="cats"></div></nav>
+
+<main class="wrap">
+  <input class="search" id="q" type="search" placeholder="Buscar: bacon, frango, dog…" aria-label="Buscar no cardápio">
+  <p class="info">Qualquer lanche pode vir <b>no prato</b>, sem pão. Escolha também alface ou rúcula na salada.</p>
+  <div id="menu"></div>
+  <footer>
+    <div class="brand">Lancheria</div>
+    <div id="end"></div>
+    <div>Instagram: <a href="https://www.instagram.com/lancheriapv/" target="_blank" rel="noopener">@lancheriapv</a></div>
+    <div>Preços sujeitos a alteração. Confirme o valor final com a loja no WhatsApp.</div>
+  </footer>
+</main>
+
+<div class="bar" id="bar"><button id="openCart" type="button"><span id="barQty">Ver sacola</span><span id="barTot"></span></button></div>
+<div class="toast" id="toast" role="status"></div>
+
+<div class="sheet" id="optSheet" role="dialog" aria-modal="true" aria-labelledby="optT">
+  <div class="panel">
+    <header><div><h2 id="optT"></h2><p class="d" id="optD"></p></div><button class="x" type="button" data-close aria-label="Fechar">✕</button></header>
+    <form id="optForm"></form>
+    <div class="row">
+      <div class="qty"><button type="button" id="oMinus" aria-label="Menos um">−</button><span id="oQty">1</span><button type="button" id="oPlus" aria-label="Mais um">+</button></div>
+      <button class="big" type="button" id="oAdd"></button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="cartSheet" role="dialog" aria-modal="true" aria-labelledby="cartT">
+  <div class="panel">
+    <header><h2 id="cartT">Sua sacola</h2><button class="x" type="button" data-close aria-label="Fechar">✕</button></header>
+    <div id="lines"></div>
+    <div class="tot" id="tot"></div>
+    <div id="brindeBox"></div>
+    <form id="form" novalidate>
+      <fieldset><legend>Como quer receber?</legend>
+        <div class="seg">
+          <label class="opt"><input type="radio" name="tipo" value="Entrega" checked>Entrega</label>
+          <label class="opt"><input type="radio" name="tipo" value="Retirada">Retirar no local</label>
+        </div>
+      </fieldset>
+      <div class="f"><label class="l" for="cli">Seu nome</label><input id="cli" autocomplete="name"></div>
+      <div id="endBox"><div class="f"><label class="l" for="bairro">Bairro</label><select id="bairro"></select></div><div class="f" id="outroBox" hidden><label class="l" for="bairroNome">Qual bairro?</label><input id="bairroNome"></div><div class="f" id="ruaBox" hidden><label class="l" for="addr">Rua, número e ponto de referência</label><input id="addr" autocomplete="street-address" placeholder="Ex.: Rua das Flores, 120, perto da praça"></div></div>
+      <fieldset id="quandoBox"><legend>Pagamento</legend>
+        <div class="seg">
+          <label class="opt"><input type="radio" name="quando" value="agora" checked>Pagar agora no Pix</label>
+          <label class="opt"><input type="radio" name="quando" value="depois"><span id="depoisTxt">Pagar na entrega</span></label>
+        </div>
+      </fieldset>
+      <div id="pixBox" class="pix" hidden></div>
+      <fieldset id="pagBox"><legend id="pagLeg">Como vai pagar na entrega?</legend>
+        <div class="seg">
+          <label class="opt"><input type="radio" name="pag" value="Pix" checked>Pix</label>
+          <label class="opt"><input type="radio" name="pag" value="Cartão">Cartão</label>
+          <label class="opt"><input type="radio" name="pag" value="Dinheiro">Dinheiro</label>
+        </div>
+      </fieldset>
+      <div class="f" id="trocoBox" hidden><label class="l" for="troco">Troco para quanto?</label><input id="troco" inputmode="decimal" placeholder="Ex.: 100"></div>
+      <p class="err" id="err" role="alert"></p>
+      <a class="send" id="send" href="#" target="_blank" rel="noopener">Enviar pedido pelo WhatsApp</a>
+      <p class="note" id="wnote"></p>
+    </form>
+  </div>
+</div>
+
+<script>
+{
+/* ================= CONFIGURAÇÃO DA LOJA ================= */
+const LOJA = {
+  nome: "Lancheria",
+  whatsapp: "5518996389266",  // TESTE (número do Daniel). Número da Lancheria: 5518981546274
+  endereco: "Avenida Tiradentes, 264 — Presidente Venceslau-SP",
+  taxaEntrega: 7,          // taxa padrão em reais, ou null = "a combinar"
+  taxasBairro: {"Venceslauville (Vencesville)":8,"Jardim Morada do Sol":8,"Recinto Faive (Five)":8}, // bairros com taxa diferente
+  bairros: ["Centro", "Chácara Barra Funda", "Chácara Santa Linda", "Chácara Santa Paula", "Chácara Vila Carmem", "Cidade Jardim", "Conjunto Habitacional Antônio Daraya Sobrinho", "Conjunto Habitacional Azuma Futigami", "Conjunto Habitacional Engenheiro Geraldo Arantes", "Conjunto Habitacional Frutuoso José Pires", "Conjunto Habitacional Watanabe", "Jardim Alvorada", "Jardim Arantes", "Jardim Aripuanã", "Jardim Coroados", "Jardim das Laranjeiras", "Jardim dos Eucaliptos", "Jardim Eldorado", "Jardim Esperança", "Jardim Europa", "Jardim Nova Ipanema", "Jardim Paulista", "Jardim Primavera", "Jardim Santa Lucília", "Jardim Santa Maria", "Jardim São João", "Jardim São Jorge", "Jardim São Paulo", "Loteamento Azenha", "Loteamento Regis Jorge", "Parque Antônio de Oliveira da Fonseca Pereira", "Parque Augusto Pereira", "Parque Bela Vista", "Parque Manoel Nunes", "Parque Nico Moré", "Parque São Francisco", "Residencial das Paineiras", "Residencial dos Ipês", "Residencial Flamboyant", "Residencial Iguatemi", "Residencial Matarazzo Village", "Residencial Morumbi", "Residencial Olga Rheingantz Elliz", "Residencial Petrona", "Residencial Petrona Garden", "Residencial Petrona II", "Residencial Roberto Máximo", "Vila Aureliano Cândido Rodrigues", "Vila Bandeirantes", "Vila Baruta", "Vila Carmem", "Vila Coimbra", "Vila Ernane Murad", "Vila Festi", "Vila Franca", "Vila Lírio", "Vila Luiza", "Vila Maria Zélia", "Vila Nova", "Vila Nunes", "Vila Oriental", "Vila Popular", "Vila Ramos", "Vila Ribeiro", "Vila Salles", "Vila Santa Filomena", "Vila Santa Paula", "Vila Senhor do Bonfim", "Vila Sumaré", "Vila Tropical"], // bairros atendidos com a taxa padrão
+  pedidoMinimo: 0,
+  /* Pix pago pelo site, direto na chave da loja. Sem chave, o site só oferece pagar na entrega ou no local.
+     chave: CPF ou CNPJ só com números, e-mail, celular no formato +5518999999999, ou chave aleatória.
+     nome e cidade: como aparecem no banco (sem acento; nome até 25 letras, cidade até 15). */
+  pix: {chave: "", nome: "LANCHERIA", cidade: "PRES VENCESLAU"},
+  horarios: {0:[19,24],1:[19,24],2:[19,24],3:[19,24],4:[19,24],5:[19,24],6:[19,24]} // 0 = domingo; null = fechado
+};
+const BASE = "Pão de hambúrguer, catchup, batata palha";
+const ACRESCIMOS = [["Hambúrguer artesanal",8],["Carne em cubos",7],["Frango em cubos",7],["Bacon",7],["Calabresa",7],["Cebola",2],["Rúcula",1],["Molho verde",1],["Geleia de pimenta",1],["Ovo",2],["Picles",2],["Queijo",2],["Presunto",2],["Salsicha",2]];
+const CARDAPIO = [
+ {cat:"Especiais", id:"especiais", img:"", sub:"Os pesados da casa", lanche:1, itens:[
+  ["chefe","Lanche do Chefe",BASE+", frango e carne em cubos, presunto e queijo, hambúrguer artesanal, alface e tomate",25],
+  ["qmb","QMB",BASE+", hambúrguer artesanal, presunto, queijo, 4x bacon, catupiri, alface e tomate",30],
+  ["madrugao","Madrugão",BASE+", hambúrguer artesanal, presunto, queijo, catupiri, cheddar, carne, frango, calabresa, bacon, ovo, alface e tomate",35],
+  ["bigmonster","Big Monster",BASE+", hambúrguer artesanal, presunto, queijo, 2x frango, 2x carne, 2x bacon, 2x calabresa, ovo, catupiri, cheddar, alface e tomate",40],
+  ["bigbig","Big Big Cebola",BASE+", 2x hambúrguer artesanal, 2x presunto, 2x queijo, 2x frango, 2x carne, 2x bacon, 2x calabresa, 2x ovo, 2x salsicha, catupiri, cheddar, alface, tomate e cebola. Quase 1 kg",45]]},
+ {cat:"Lanches", id:"lanches", img:"img/burger.jpg", sub:"Os clássicos com hambúrguer artesanal", lanche:1, itens:[
+  ["burguer","Burguer",BASE+", hambúrguer artesanal, presunto, queijo e catupiri",17],
+  ["caculinha","Caçulinha",BASE+", hambúrguer artesanal, presunto, queijo, catupiri, alface e tomate",17],
+  ["misto","Misto",BASE+", 3x presunto e queijo, alface e tomate",17],
+  ["xvegano","X-Vegano",BASE+", 2x ovo, 2x queijo, cebola, picles, rúcula, alface e tomate",20],
+  ["masterburguer","Master Burguer",BASE+", 2x hambúrguer artesanal, presunto, queijo, ovo, catupiri, alface e tomate",22],
+  ["mastercheese","Master Cheese",BASE+", hambúrguer artesanal, presunto, 3x queijo, ovo, catupiri, alface e tomate",22],
+  ["xdedinha","X Dedinha",BASE+", hambúrguer artesanal, presunto, queijo, frango, calabresa, catupiri, alface e tomate",25],
+  ["xpunk","X Punk",BASE+", hambúrguer artesanal, presunto, queijo, frango, bacon, catupiri, alface e tomate",25],
+  ["xsuino","X Suíno",BASE+", hambúrguer artesanal, presunto, queijo, calabresa, bacon, catupiri, alface e tomate",25],
+  ["xchurrasco","X Churrasco","Pão de hambúrguer, molho de churrasco, batata palha, hambúrguer artesanal, presunto, queijo, linguiça e carne ao vinagrete, alface e tomate",25]]},
+ {cat:"Avatar", id:"avatar", img:"img/avatar.jpg", sub:"Hambúrguer artesanal, presunto, queijo, catupiri, alface e tomate + o recheio", lanche:1, itens:[
+  ["avbacon","Avatar Bacon",BASE+", hambúrguer artesanal, presunto, queijo, bacon, catupiri, alface e tomate",20],
+  ["avcalabresa","Avatar Calabresa",BASE+", hambúrguer artesanal, presunto, queijo, calabresa, catupiri, alface e tomate",20],
+  ["avfrango","Avatar Frango",BASE+", hambúrguer artesanal, presunto, queijo, frango em cubos, catupiri, alface e tomate",20],
+  ["avegg","Avatar Egg",BASE+", hambúrguer artesanal, presunto, queijo, ovo, catupiri, alface e tomate",20],
+  ["avcarne","Avatar Carne",BASE+", hambúrguer artesanal, presunto, queijo, carne em cubos, catupiri, alface e tomate",22]]},
+ {cat:"Monster", id:"monster", img:"img/monster.jpg", sub:"O recheio em dobro", lanche:1, itens:[
+  ["mobacon","Monster Bacon",BASE+", hambúrguer artesanal, presunto, queijo, 2x bacon, catupiri, alface e tomate",23],
+  ["moegg","Monster Egg",BASE+", hambúrguer artesanal, presunto, queijo, 2x ovo, catupiri, alface e tomate",22],
+  ["mocalabresa","Monster Calabresa",BASE+", hambúrguer artesanal, presunto, queijo, 2x calabresa, catupiri, alface e tomate",23],
+  ["mofrango","Monster Frango",BASE+", hambúrguer artesanal, presunto, queijo, 2x frango, catupiri, alface e tomate",23],
+  ["mocarne","Monster Carne",BASE+", hambúrguer artesanal, presunto, queijo, 2x carne, catupiri, alface e tomate",25]]},
+ {cat:"Dog", id:"dog", img:"img/dog.jpg", sub:"Salsicha, catupiri, alface e tomate no pão de hambúrguer", lanche:1, itens:[
+  ["dog","Dog",BASE+", salsicha, catupiri, alface e tomate",12],
+  ["dogegg","Dog Egg",BASE+", ovo, salsicha, catupiri, alface e tomate",15],
+  ["dogcheese","Dog Cheese",BASE+", 2x mussarela, salsicha, catupiri, alface e tomate",16],
+  ["dogburguer","Dog Burguer",BASE+", hambúrguer artesanal, salsicha, catupiri, alface e tomate",18],
+  ["dogbacon","Dog Bacon",BASE+", bacon, salsicha, catupiri, alface e tomate",18],
+  ["dogcalabresa","Dog Calabresa",BASE+", calabresa, salsicha, catupiri, alface e tomate",18],
+  ["dogfrango","Dog Frango",BASE+", frango em cubos, salsicha, catupiri, alface e tomate",18],
+  ["dogcarne","Dog Carne",BASE+", carne em cubos, salsicha, catupiri, alface e tomate",18]]},
+ {cat:"Dogão", id:"dogao", img:"", sub:"Duas salsichas, presunto e queijo", lanche:1, itens:[
+  ["dogao","Dogão",BASE+", 2x salsicha, presunto e queijo, catupiri, alface e tomate",14],
+  ["dogaoegg","Dogão Egg",BASE+", 2x salsicha, ovo, presunto e queijo, catupiri, alface e tomate",17],
+  ["dogaocheese","Dogão Cheese",BASE+", 2x salsicha, presunto, 2x queijo, catupiri, alface e tomate",18],
+  ["dogaocalabresa","Dogão Calabresa",BASE+", 2x salsicha, calabresa, presunto e queijo, catupiri, alface e tomate",20],
+  ["dogaofrango","Dogão Frango",BASE+", 2x salsicha, frango em cubos, presunto e queijo, catupiri, alface e tomate",20],
+  ["dogaocarne","Dogão Carne",BASE+", 2x salsicha, carne em cubos, presunto e queijo, catupiri, alface e tomate",20],
+  ["dogaoburguer","Dogão Burguer",BASE+", 2x salsicha, hambúrguer artesanal, presunto e queijo, catupiri, alface e tomate",20],
+  ["dogaobacon","Dogão Bacon",BASE+", 2x salsicha, bacon, presunto e queijo, catupiri, alface e tomate",20]]},
+ {cat:"Shawarma", id:"shawarma", img:"img/shawarma.jpg", sub:"No pão folha, com o molho de alho da casa", itens:[
+  ["shcarne","Shawarma de Carne","Carne temperada e assada no ponto, pão folha, alface, tomate, cebola, picles e molho de alho",20],
+  ["shfrango","Shawarma de Frango","Frango no ponto, pão folha, alface crocante, tomate, cebola e molho de alho",20],
+  ["shmisto","Shawarma Misto","Carne e frango, pão folha, alface crocante, tomate, cebola e molho de alho",22]]},
+ {cat:"Batatas", id:"batatas", img:"img/batata.jpg", sub:"Pequena ou grande", itens:[
+  ["batata","Batata","Batata frita comum",7,{v:[["Pequena",7],["Grande",14]]}],
+  ["batataesp","Batata Especial com Cheddar","Com cheddar e um acréscimo à sua escolha",14,{v:[["Pequena",14],["Grande",16]],ch:["Acréscimo incluso",["Carne","Frango","Calabresa","Bacon"]]}]]},
+ {cat:"Bebidas", id:"bebidas", img:"", sub:"", itens:[
+  ["agua","Água","Sem gás",3],
+  ["aguagas","Água com gás","",4],
+  ["lata","Refrigerante lata","350 ml",6,{ch:["Sabor",["Coca-Cola","Sprite","Fanta","Guaraná"]]}],
+  ["funada600","Funada 600 ml","Retornável",6],
+  ["guarana1","Guaraná Antarctica 1 L","",8],
+  ["coca1","Coca-Cola 1 L","Retornável",10],
+  ["funada2","Funada 2 L","",10],
+  ["guarana2","Guaraná Antarctica 2 L","",12],
+  ["fanta2","Fanta 2 L","",12],
+  ["sprite2","Sprite 2 L","",12],
+  ["coca2","Coca-Cola 2 L","",14]]}
+];
+/* ===== OFERTAS DO DIA (0 domingo, 1 segunda ... 6 sábado). Dia sem oferta mostra o Big Big Cebola =====
+   tipo "frete": pediu [min] dos itens/categoria, entrega grátis
+   tipo "leve3": a cada 3 da categoria, o mais barato sai de graça
+   tipo "brinde": a cada [min] da categoria, ganha [brinde]
+   tipo "acrescimo": o acréscimo [acrescimo] sai por [valor] em 1 lanche por pedido (lanches:true = qualquer lanche) */
+const OFERTAS = {
+  1: {tipo:"frete", itens:["xpunk"], min:2, chamada:"Segunda do X Punk", texto:"Pediu 2 X Punk, a entrega é grátis", abrir:"xpunk", img:"img/burger.jpg"},
+  2: {tipo:"leve3", itens:["dog"], semAcrescimo:true, chamada:"Terça do Dog", texto:"Pediu 2 Dogs simples, ganha o 3º", abrir:"dog", img:"img/dog.jpg"},
+  3: {tipo:"brinde", cat:"monster", min:2, brinde:"Funada 2 L", chamada:"Quarta do Monster", texto:"A cada 2 Monster, ganha 1 Funada 2 L", ir:"monster"},
+  4: {tipo:"acrescimo", lanches:true, acrescimo:"Hambúrguer artesanal", valor:4, chamada:"Quinta do Burguer", texto:"Acréscimo de hambúrguer por R$ 4 em qualquer lanche (1 por pedido)", ir:"lanches", img:"img/burger.jpg"}
+};
+/* ======================================================== */
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brl = v => v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const ITEMS = {};
+CARDAPIO.forEach(c => c.itens = c.itens.map(a => { const it = {id:a[0], n:a[1], d:a[2], p:a[3], o:a[4]||{}, lanche:!!c.lanche, cid:c.id}; ITEMS[it.id] = it; return it; }));
+const needsOpts = it => it.lanche || it.o.v || it.o.ch;
+const HOJE = new Date(), HOJE_K = HOJE.getFullYear() + "-" + (HOJE.getMonth()+1) + "-" + HOJE.getDate();
+const OF = OFERTAS[HOJE.getDay()];
+const naOferta = it => !!(OF && ((OF.itens && OF.itens.includes(it.id)) || (OF.cat && it.cid === OF.cat) || (OF.lanches && it.lanche)));
+if (OF) {
+  $("#hoje").hidden = false; $("#hoje").textContent = "Oferta de hoje";
+  $("#dTit").textContent = OF.chamada; $("#dTxt").textContent = OF.texto;
+  const btn = $("#dBtn");
+  if (OF.abrir) btn.dataset.open = OF.abrir; else { delete btn.dataset.open; btn.dataset.go = OF.ir; btn.textContent = "Ver"; }
+  const cat = CARDAPIO.find(c => c.id === (OF.cat || (ITEMS[OF.abrir] && ITEMS[OF.abrir].cid)));
+  const im = OF.img || (cat && cat.img);
+  if (im) { $("#heroImg").src = im; $("#heroImg").alt = OF.chamada; }
+}
+const KEY = "sacola-lancheria";
+let cart = [];
+try { const sv = JSON.parse(localStorage.getItem(KEY) || "{}"); cart = sv && sv.d === HOJE_K && Array.isArray(sv.c) ? sv.c : []; } catch(e) { cart = []; }
+cart = cart.filter(l => l && ITEMS[l.id] && l.q > 0);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({d: HOJE_K, c: cart})); } catch(e) {} };
+
+/* ===== Pix copia e cola (BR Code do Banco Central) ===== */
+const semAcento = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9 ]/g,"").toUpperCase().trim();
+const PIX_ON = !!(LOJA.pix && LOJA.pix.chave);
+const PEDIDO_COD = "LCH" + (Date.now().toString(36) + Math.random().toString(36).slice(2,6)).slice(-7).toUpperCase();
+function crc16(s){
+  let c = 0xFFFF;
+  for (let i = 0; i < s.length; i++) { c ^= s.charCodeAt(i) << 8; for (let k = 0; k < 8; k++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xFFFF; }
+  return c.toString(16).toUpperCase().padStart(4,"0");
+}
+function pixCode(valor){
+  const f = (id, v) => id + String(v.length).padStart(2,"0") + v;
+  const p = f("00","01") + f("26", f("00","br.gov.bcb.pix") + f("01", LOJA.pix.chave.trim())) + f("52","0000") + f("53","986")
+    + f("54", valor.toFixed(2)) + f("58","BR") + f("59", semAcento(LOJA.pix.nome).slice(0,25) || "LOJA") + f("60", semAcento(LOJA.pix.cidade).slice(0,15) || "BRASIL")
+    + f("62", f("05", PEDIDO_COD)) + "6304";
+  return p + crc16(p);
+}
+
+/* ===== QR Code (modo byte, correção M), feito aqui mesmo para não depender de serviço de fora ===== */
+function qrSvg(text){
+  const ECC = [0,10,16,26,18,24,16,18,22,22,26,30,22,22,24,24,28,28,26,26,26];
+  const BLK = [0,1,1,1,2,2,4,4,4,5,5,5,8,9,9,10,10,11,13,14,16];
+  const bytes = [...new TextEncoder().encode(text)];
+  const rawMods = v => { let r = (16*v+128)*v+64; if (v >= 2) { const n = Math.floor(v/7)+2; r -= (25*n-10)*n-55; if (v >= 7) r -= 36; } return r; };
+  const dataCw = v => Math.floor(rawMods(v)/8) - ECC[v]*BLK[v];
+  let ver = 1;
+  while (4 + (ver < 10 ? 8 : 16) + bytes.length*8 > dataCw(ver)*8) if (++ver > 20) return "";
+  const bits = [], put = (val, n) => { for (let i = n-1; i >= 0; i--) bits.push((val >>> i) & 1); };
+  put(4,4); put(bytes.length, ver < 10 ? 8 : 16); bytes.forEach(b => put(b,8));
+  const cap = dataCw(ver)*8;
+  put(0, Math.min(4, cap - bits.length)); put(0, (8 - bits.length % 8) % 8);
+  for (let pad = 0xEC; bits.length < cap; pad ^= 0xEC ^ 0x11) put(pad,8);
+  const data = []; for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i,i+8).join(""),2));
+  const mul = (x,y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+  const deg = ECC[ver], div = Array(deg).fill(0); div[deg-1] = 1;
+  for (let i = 0, root = 1; i < deg; i++) { for (let j = 0; j < deg; j++) { div[j] = mul(div[j], root); if (j+1 < deg) div[j] ^= div[j+1]; } root = mul(root, 2); }
+  const rem = d => { const r = Array(deg).fill(0); d.forEach(b => { const f = b ^ r.shift(); r.push(0); div.forEach((c,i) => r[i] ^= mul(c,f)); }); return r; };
+  const nb = BLK[ver], raw = Math.floor(rawMods(ver)/8), nShort = nb - raw % nb, shortLen = Math.floor(raw/nb), blocks = [];
+  for (let i = 0, k = 0; i < nb; i++) { const d = data.slice(k, k + shortLen - deg + (i < nShort ? 0 : 1)); k += d.length; const e = rem(d); if (i < nShort) d.push(0); blocks.push(d.concat(e)); }
+  const cw = []; for (let i = 0; i < blocks[0].length; i++) blocks.forEach((b,j) => { if (i !== shortLen - deg || j >= nShort) cw.push(b[i]); });
+  const N = ver*4+17, M = [...Array(N)].map(() => Array(N).fill(false)), F = [...Array(N)].map(() => Array(N).fill(false));
+  const setF = (x,y,on) => { M[y][x] = on; F[y][x] = true; };
+  for (let i = 0; i < N; i++) { setF(6,i,i%2===0); setF(i,6,i%2===0); }
+  [[3,3],[N-4,3],[3,N-4]].forEach(([x,y]) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const d = Math.max(Math.abs(dx),Math.abs(dy)), xx = x+dx, yy = y+dy; if (xx >= 0 && xx < N && yy >= 0 && yy < N) setF(xx,yy,d !== 2 && d !== 4); } });
+  if (ver > 1) {
+    const n = Math.floor(ver/7)+2, step = Math.ceil((ver*4+4)/(n*2-2))*2, pos = [6];
+    for (let p = N-7; pos.length < n; p -= step) pos.splice(1,0,p);
+    pos.forEach((a,i) => pos.forEach((b,j) => { if ((i===0&&j===0)||(i===0&&j===n-1)||(i===n-1&&j===0)) return; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) setF(a+dx,b+dy,Math.max(Math.abs(dx),Math.abs(dy)) !== 1); }));
+  }
+  const fmt = mask => {
+    const d = mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+    const b = ((d << 10) | r) ^ 0x5412, g = i => ((b >>> i) & 1) === 1;
+    for (let i = 0; i <= 5; i++) setF(8,i,g(i));
+    setF(8,7,g(6)); setF(8,8,g(7)); setF(7,8,g(8));
+    for (let i = 9; i < 15; i++) setF(14-i,8,g(i));
+    for (let i = 0; i < 8; i++) setF(N-1-i,8,g(i));
+    for (let i = 8; i < 15; i++) setF(8,N-15+i,g(i));
+    setF(8,N-8,true);
+  };
+  fmt(0);
+  if (ver >= 7) { let r = ver; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25); const b = (ver << 12) | r; for (let i = 0; i < 18; i++) { const on = ((b >>> i) & 1) === 1, a = N-11+i%3, c = Math.floor(i/3); setF(a,c,on); setF(c,a,on); } }
+  for (let right = N-1, i = 0; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let v = 0; v < N; v++) for (let j = 0; j < 2; j++) {
+      const x = right - j, y = ((right+1) & 2) === 0 ? N-1-v : v;
+      if (!F[y][x] && i < cw.length*8) { M[y][x] = ((cw[i >>> 3] >>> (7 - (i & 7))) & 1) === 1; i++; }
+    }
+  }
+  const MASKS = [(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+  const applyMask = k => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!F[y][x] && MASKS[k](x,y)) M[y][x] = !M[y][x]; };
+  const penalty = () => {
+    let p = 0, dark = 0;
+    for (let a = 0; a < 2; a++) for (let i = 0; i < N; i++) { let run = 1; for (let j = 1; j <= N; j++) { const cur = j < N && (a ? M[j][i] : M[i][j]), prev = a ? M[j-1][i] : M[i][j-1]; if (j < N && cur === prev) run++; else { if (run >= 5) p += run - 2; run = 1; } } }
+    for (let y = 0; y < N-1; y++) for (let x = 0; x < N-1; x++) { const c = M[y][x]; if (c === M[y][x+1] && c === M[y+1][x] && c === M[y+1][x+1]) p += 3; }
+    M.forEach(r => r.forEach(c => dark += c));
+    return p + Math.floor(Math.abs(dark*20 - N*N*10) / (N*N)) * 10;
+  };
+  let best = 0, bestP = Infinity;
+  for (let k = 0; k < 8; k++) { applyMask(k); fmt(k); const p = penalty(); if (p < bestP) { bestP = p; best = k; } applyMask(k); }
+  applyMask(best); fmt(best);
+  let d = ""; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (M[y][x]) d += `M${x+4} ${y+4}h1v1h-1z`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${N+8} ${N+8}" shape-rendering="crispEdges" role="img" aria-label="QR Code do Pix"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+
+/* topo */
+if (LOJA.endereco) $("#end").textContent = LOJA.endereco;
+$("#taxa").textContent = LOJA.taxaEntrega == null ? "Taxa de entrega a combinar" : "Entrega a partir de " + brl(Math.min(LOJA.taxaEntrega, ...Object.values(LOJA.taxasBairro||{})));
+{ const tb = LOJA.taxasBairro || {}; const todos = [...new Set([...(LOJA.bairros||[]), ...Object.keys(tb)])].sort((a,b) => a.localeCompare(b,"pt-BR"));
+  $("#bairro").innerHTML = `<option value="">Escolha o seu bairro</option>` + todos.map(b => `<option value="${esc(b)}">${esc(b)} · ${brl(tb[b] != null ? tb[b] : LOJA.taxaEntrega)}</option>`).join("") + `<option value="__outro">Não achei meu bairro (taxa a confirmar)</option>`; }
+let aberto = null;
+if (LOJA.horarios) {
+  const hh = h => String(Math.floor(h)%24).padStart(2,"0") + ":" + String(Math.round(h%1*60)).padStart(2,"0");
+  const d = new Date(), dia = d.getDay(), h = d.getHours() + d.getMinutes()/60;
+  const hj = LOJA.horarios[dia], on = LOJA.horarios[(dia+6)%7];
+  aberto = !!(hj && h >= hj[0] && h < hj[1]) || !!(on && on[1] > 24 && h < on[1]-24);
+  const st = $("#status"); st.hidden = false;
+  st.textContent = (aberto ? "Aberto agora" : "Fechado agora") + (hj ? " · hoje " + hh(hj[0]) + " às " + hh(hj[1]) : "");
+  st.className = "pill " + (aberto ? "on" : "off");
+}
+
+/* cardápio */
+$("#cats").innerHTML = CARDAPIO.map(c => `<a href="#${c.id}">${esc(c.cat)}</a>`).join("");
+const countOf = id => cart.filter(l => l.id === id).reduce((s,l) => s + l.q, 0);
+function renderMenu(){
+  const q = norm($("#q").value.trim());
+  const html = CARDAPIO.map(c => {
+    const its = c.itens.filter(i => !q || norm(i.n + " " + i.d + " " + c.cat).includes(q));
+    if (!its.length) return "";
+    return `<section class="cat" id="${c.id}"><div class="ch">${c.img ? `<img src="${c.img}" alt="" loading="lazy">` : ""}<div><h2>${esc(c.cat)}</h2>${c.sub ? `<p>${esc(c.sub)}</p>` : ""}</div></div>${OF && c.itens.some(naOferta) ? `<p class="promo">Oferta de hoje: ${esc(OF.texto)}</p>` : ""}<div class="grid">${its.map(i => {
+      const n = countOf(i.id);
+      const preco = i.o.v ? i.o.v.map(v => v[0][0] + " " + brl(v[1])).join(" · ") : brl(i.p) + (naOferta(i) && !OF.lanches ? "<em>oferta de hoje</em>" : "");
+      return `<article class="item"><h3>${esc(i.n)}</h3>${i.d ? `<p>${esc(i.d)}</p>` : ""}<div class="pr">${preco}</div><div class="ctl"><button class="add" type="button" data-open="${i.id}" aria-label="Adicionar ${esc(i.n)}">+</button>${n ? `<span class="n">${n} na sacola</span>` : ""}</div></article>`;
+    }).join("")}</div></section>`;
+  }).join("");
+  $("#menu").innerHTML = html || `<p class="empty">Nada encontrado com esse nome.</p>`;
+  watch();
+}
+
+/* personalizar item */
+let cur = null, oq = 1;
+function optPrice(){
+  const f = $("#optForm");
+  let p = cur.p;
+  const v = f.querySelector('input[name=v]:checked'); if (v) p = cur.o.v[+v.value][1];
+  const ac = [...f.querySelectorAll('input[name=a]:checked')].map(a => ACRESCIMOS[+a.value][1]);
+  ac.forEach(v => p += v);
+  return p;
+}
+/* Quinta do Burguer: desconto do acréscimo vale para 1 lanche por pedido (calculado na sacola) */
+const promoUsada = () => cart.some(l => l.promo > 0);
+function promoOf(){
+  if (!(OF && OF.tipo === "acrescimo" && naOferta(cur))) return 0;
+  const ac = [...$("#optForm").querySelectorAll('input[name=a]:checked')].map(a => ACRESCIMOS[+a.value]).filter(a => !OF.acrescimo || a[0] === OF.acrescimo).map(a => a[1]);
+  return ac.length ? Math.max(0, Math.max(...ac) - OF.valor) : 0;
+}
+function updOpt(){ $("#oQty").textContent = oq; $("#oAdd").textContent = "Adicionar · " + brl(optPrice() * oq - (promoUsada() ? 0 : promoOf())); }
+function openItem(id){
+  cur = ITEMS[id]; oq = 1;
+  if (!needsOpts(cur)) { addLine({id, det:[], unit:cur.p}, 1); return; }
+  $("#optT").textContent = cur.n; $("#optD").textContent = cur.d;
+  let h = "";
+  if (cur.o.v) h += `<fieldset><legend>Tamanho</legend><div class="seg">${cur.o.v.map((v,i) => `<label class="opt"><input type="radio" name="v" value="${i}" ${i?"":"checked"}>${esc(v[0])}<em>${brl(v[1])}</em></label>`).join("")}</div></fieldset>`;
+  if (cur.o.ch) h += `<fieldset><legend>${esc(cur.o.ch[0])}</legend><div class="seg">${cur.o.ch[1].map((v,i) => `<label class="opt"><input type="radio" name="c" value="${esc(v)}" ${i?"":"checked"}>${esc(v)}</label>`).join("")}</div></fieldset>`;
+  if (cur.lanche) {
+    h += `<fieldset><legend>Salada</legend><div class="seg"><label class="opt"><input type="radio" name="s" value="Alface" checked>Alface</label><label class="opt"><input type="radio" name="s" value="Rúcula">Rúcula</label></div></fieldset>`;
+    h += `<fieldset><legend>Como servir</legend><div class="seg"><label class="opt"><input type="radio" name="pr" value="" checked>No pão</label><label class="opt"><input type="radio" name="pr" value="No prato (sem pão)">No prato, sem pão</label></div></fieldset>`;
+    h += `<fieldset><legend>Acréscimos <small>(opcional)</small></legend>${OF && OF.semAcrescimo && naOferta(cur) ? `<p class="promo">${esc(OF.chamada)}: para valer a oferta, o Dog vai sem acréscimo.</p>` : ""}${OF && OF.tipo === "acrescimo" && naOferta(cur) ? `<p class="promo">${promoUsada() ? `${esc(OF.chamada)}: a oferta já está em outro lanche da sacola (vale 1 lanche por pedido).` : `${esc(OF.chamada)}: ${OF.acrescimo ? "o acréscimo de " + esc(OF.acrescimo) : "o acréscimo mais caro"} sai por ${brl(OF.valor)}. Vale para 1 lanche por pedido.`}</p>` : ""}<div class="list">${ACRESCIMOS.map((a,i) => `<label class="opt"><input type="checkbox" name="a" value="${i}">${esc(a[0])}<em>+ ${brl(a[1])}</em></label>`).join("")}</div></fieldset>`;
+  }
+  h += `<div class="f"><label class="l" for="iobs">Observação deste item</label><input id="iobs" maxlength="120" placeholder="Ex.: sem cebola, bem passado"></div>`;
+  $("#optForm").innerHTML = h;
+  updOpt(); show("#optSheet");
+}
+function confirmItem(){
+  const f = $("#optForm"), det = [];
+  const v = f.querySelector('input[name=v]:checked'); if (v) det.push(cur.o.v[+v.value][0]);
+  const c = f.querySelector('input[name=c]:checked'); if (c) det.push(c.value);
+  const s = f.querySelector('input[name=s]:checked'); if (s) det.push("Salada: " + s.value.toLowerCase());
+  const pr = f.querySelector('input[name=pr]:checked'); if (pr && pr.value) det.push(pr.value);
+  const ac = [...f.querySelectorAll('input[name=a]:checked')].map(a => ACRESCIMOS[+a.value][0]);
+  if (ac.length) det.push("+ " + ac.join(", "));
+  const ob = ($("#iobs").value || "").trim(); if (ob) det.push("Obs.: " + ob);
+  const promo = promoOf();
+  addLine(promo ? {id:cur.id, det, unit:optPrice(), promo} : {id:cur.id, det, unit:optPrice()}, oq);
+  hide("#optSheet");
+}
+function addLine(l, q){
+  l.k = l.id + "|" + l.det.join("|");
+  const ex = cart.find(x => x.k === l.k);
+  if (ex) ex.q += q; else cart.push({...l, q});
+  save(); renderMenu(); renderCart();
+  toast(q + "x " + ITEMS[l.id].n + " na sacola");
+}
+
+/* sacola */
+function totals(){
+  const qtd = cart.reduce((s,l) => s + l.q, 0), sub = cart.reduce((s,l) => s + l.q * l.unit, 0);
+  const entrega = document.querySelector('input[name=tipo]:checked').value === "Entrega";
+  const b = $("#bairro").value, tb = LOJA.taxasBairro || {};
+  const bairro = b === "__outro" ? $("#bairroNome").value.trim() : b;
+  const tx = !b || b === "__outro" ? null : tb[b] != null ? tb[b] : LOJA.taxaEntrega;
+  const combinar = entrega && b === "__outro";
+  let desc = 0, gratis = false, brindes = 0, dica = "";
+  if (OF && OF.tipo === "acrescimo") {
+    const ls = cart.filter(l => l.promo > 0);
+    desc = ls.reduce((m,l) => Math.max(m, l.promo), 0);
+    if (ls.reduce((s,l) => s + l.q, 0) > 1) dica = `${OF.chamada}: a oferta vale para 1 lanche por pedido. Os outros saem com o acréscimo no preço normal.`;
+  }
+  if (OF && OF.tipo !== "acrescimo") {
+    const ls = cart.filter(l => naOferta(ITEMS[l.id]) && !(OF.semAcrescimo && l.det.some(d => d.startsWith("+ ")))), n = ls.reduce((s,l) => s + l.q, 0);
+    if (OF.tipo === "frete") { gratis = n >= OF.min; if (n && !gratis) dica = `Falta${OF.min-n>1?"m":""} ${OF.min-n} para a entrega grátis (${OF.chamada}).`; }
+    if (OF.tipo === "leve3") { const u = ls.flatMap(l => Array(l.q).fill(l.unit)).sort((a,b) => a-b); desc = u.slice(0, Math.floor(n/3)).reduce((s,v) => s+v, 0); if (n % 3 === 2) dica = "Coloque mais 1 Dog simples e ele sai de graça!"; if (OF.semAcrescimo && cart.some(l => naOferta(ITEMS[l.id]) && l.det.some(d => d.startsWith("+ ")))) dica = (dica ? dica + " " : "") + "Dog com acréscimo não entra na oferta."; }
+    if (OF.tipo === "brinde") { brindes = Math.floor(n / OF.min); if (n % OF.min) dica = `Mais ${OF.min - n % OF.min} Monster e você ganha 1 ${OF.brinde}!`; }
+  }
+  const taxa = entrega && tx != null && !gratis ? tx : 0;
+  return {qtd, sub, taxa, desc, gratis, brindes, dica, total: sub - desc + taxa, entrega, b, bairro, combinar: combinar && !gratis};
+}
+function renderCart(){
+  const t = totals();
+  $("#bar").classList.toggle("show", t.qtd > 0);
+  $("#barQty").textContent = "Ver sacola · " + t.qtd + (t.qtd === 1 ? " item" : " itens");
+  $("#barTot").textContent = brl(t.sub);
+  $("#lines").innerHTML = cart.length ? cart.map((l,i) => `<div class="line"><b>${esc(ITEMS[l.id].n)}</b><span class="v">${brl(l.q*l.unit)}</span>${l.det.length ? `<small>${esc(l.det.join(" · "))}</small>` : "<small></small>"}<div class="qty"><button type="button" data-m="${i}" aria-label="Tirar um">−</button><span>${l.q}</span><button type="button" data-p="${i}" aria-label="Mais um">+</button></div></div>`).join("") : `<p class="empty">Sua sacola está vazia.</p>`;
+  const taxaTxt = t.gratis ? "grátis (oferta)" : !t.b ? "escolha o bairro" : t.combinar ? "a confirmar" : brl(t.taxa);
+  const bb = $("#brindeBox"), sab = bb.querySelector("select") ? bb.querySelector("select").value : "";
+  bb.innerHTML = (t.dica ? `<p class="promo">${esc(t.dica)}</p>` : "") + (t.brindes ? (OF.sabores ? `<div class="f"><label class="l" for="brSab">🎁 ${t.brindes}x ${esc(OF.brinde)} grátis: escolha o sabor</label><select id="brSab">${OF.sabores.map(x => `<option ${x === sab ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>` : `<p class="promo">🎁 Você ganhou ${t.brindes}x ${esc(OF.brinde)}!</p>`) : "");
+  $("#ruaBox").hidden = !t.b;
+  $("#outroBox").hidden = t.b !== "__outro";
+  $("#tot").innerHTML = `<div><span>Subtotal</span><span>${brl(t.sub)}</span></div>` + (t.desc ? `<div><span>${esc(OF.chamada)}</span><span>− ${brl(t.desc)}</span></div>` : "") + (t.entrega ? `<div><span>Entrega</span><span>${taxaTxt}</span></div>` : "") + `<div class="g"><span>Total</span><span>${brl(t.total)}${t.entrega && !t.gratis && (!t.b || t.combinar) ? " + entrega" : ""}</span></div>`;
+  $("#endBox").hidden = !t.entrega;
+  const agora = pagaAgora(), onde = t.entrega ? "na entrega" : "na retirada";
+  $("#depoisTxt").textContent = "Pagar " + onde;
+  $("#pagLeg").textContent = PIX_ON ? "Como vai pagar " + onde + "?" : "Pagamento " + onde;
+  $("#pagBox").hidden = agora;
+  $("#pixBox").hidden = !agora;
+  $("#trocoBox").hidden = agora || document.querySelector('input[name=pag]:checked').value !== "Dinheiro";
+  buildLink();
+}
+function buildLink(){
+  const t = totals(), a = $("#send");
+  const nome = $("#cli").value.trim(), addr = $("#addr").value.trim(), pag = document.querySelector('input[name=pag]:checked').value;
+  let m = "";
+  if (!t.qtd) m = "Adicione pelo menos um item.";
+  else if (LOJA.pedidoMinimo && t.sub < LOJA.pedidoMinimo) m = "Pedido mínimo de " + brl(LOJA.pedidoMinimo) + ".";
+  else if (!nome) m = "Preencha seu nome.";
+  else if (t.entrega && !t.b) m = "Escolha o seu bairro.";
+  else if (t.entrega && !t.bairro) m = "Escreva o nome do seu bairro.";
+  else if (t.entrega && !addr) m = "Preencha o endereço de entrega.";
+  else if (pagaAgora() && t.combinar) m = "Com a taxa de entrega a confirmar, escolha pagar na entrega.";
+  a.dataset.msg = m;
+  renderPix(t, m);
+  a.textContent = pagaAgora() ? "Já paguei · enviar pedido pelo WhatsApp" : "Enviar pedido pelo WhatsApp";
+  $("#wnote").textContent = pagaAgora() ? "Depois de enviar o pedido, mande o comprovante do Pix na conversa." : WNOTE;
+  if (m) { a.href = "#"; return; }
+  $("#err").textContent = "";
+  const L = ["*Pedido — " + LOJA.nome + "*", ""];
+  cart.forEach(l => { L.push(l.q + "x " + ITEMS[l.id].n + " — " + brl(l.q*l.unit)); l.det.forEach(d => L.push("   • " + d)); });
+  if (t.brindes) { L.push(t.brindes + "x " + OF.brinde + " — GRÁTIS (" + OF.chamada + ")"); if ($("#brSab")) L.push("   • Sabor: " + $("#brSab").value); }
+  L.push("", "Subtotal: " + brl(t.sub));
+  if (t.desc) L.push(OF.chamada + ": −" + brl(t.desc));
+  if (t.entrega) L.push("Entrega: " + (t.gratis ? "grátis (" + OF.chamada + ")" : t.combinar ? "a confirmar (bairro fora da lista)" : brl(t.taxa)));
+  L.push("*Total: " + brl(t.total) + (t.combinar ? " + entrega" : "") + "*", "", "Cliente: " + nome, "Recebimento: " + (t.entrega ? "Entrega" : "Retirada no local"));
+  if (t.entrega) { L.push("Bairro: " + t.bairro); L.push("Endereço: " + addr); }
+  if (pagaAgora()) { L.push("Pagamento: Pix pago pelo site — " + brl(t.total) + " (código " + PEDIDO_COD + ")"); L.push("Comprovante: vou mandar aqui na conversa"); }
+  else {
+    L.push("Pagamento: " + pag + (t.entrega ? " na entrega" : " na retirada"));
+    const tr = $("#troco").value.trim(); if (pag === "Dinheiro" && tr) L.push("Troco para: R$ " + tr);
+  }
+  a.href = "https://wa.me/" + LOJA.whatsapp.replace(/\D/g,"") + "?text=" + encodeURIComponent(L.join("\n"));
+}
+
+/* pagamento */
+const pagaAgora = () => PIX_ON && document.querySelector('input[name=quando]:checked').value === "agora";
+if (!PIX_ON) { $("#quandoBox").hidden = true; document.querySelector('input[name=quando][value=depois]').checked = true; }
+let pixAtual = "";
+function renderPix(t, m){
+  const box = $("#pixBox");
+  if (!pagaAgora()) { pixAtual = ""; return; }
+  if (m) { pixAtual = ""; box.innerHTML = `<p>${esc(m)}</p><p>Assim que o pedido estiver completo, o Pix aparece aqui com o valor certinho.</p>`; return; }
+  const code = pixCode(t.total);
+  if (code === pixAtual) return;
+  pixAtual = code;
+  box.innerHTML = `<div class="val">${brl(t.total)}</div><div class="qr">${qrSvg(code)}</div><p>Pix copia e cola</p><code id="pixCode">${esc(code)}</code><button type="button" id="pixCopy">Copiar código Pix</button><ol><li>Abra o app do seu banco e pague com o QR Code ou com o código copiado.</li><li>Toque em <b>Já paguei · enviar pedido</b>.</li><li>Mande o comprovante na conversa do WhatsApp.</li></ol><p>Pix para ${esc(LOJA.pix.nome)} · código do pedido ${PEDIDO_COD}</p>`;
+}
+async function copiarPix(){
+  const code = $("#pixCode").textContent;
+  try { await navigator.clipboard.writeText(code); }
+  catch(e) { const r = document.createRange(); r.selectNodeContents($("#pixCode")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try { document.execCommand("copy"); } catch(_) {} }
+  $("#pixCopy").textContent = "Código copiado ✓"; toast("Código Pix copiado");
+  setTimeout(() => { if ($("#pixCopy")) $("#pixCopy").textContent = "Copiar código Pix"; }, 2500);
+}
+
+/* interface */
+let last = null;
+function show(s){ last = document.activeElement; $(s).classList.add("show"); const x = $(s).querySelector("[data-close]"); if (x) x.focus(); }
+function hide(s){ $(s).classList.remove("show"); if (last && last.focus) last.focus(); }
+let tt;
+function toast(t){ const e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => e.classList.remove("show"), 1600); }
+document.addEventListener("click", e => {
+  if (e.target.closest("#pixCopy")) { copiarPix(); return; }
+  const o = e.target.closest("[data-open]"); if (o) { openItem(o.dataset.open); return; }
+  const go = e.target.closest("[data-go]"); if (go) { const el = document.getElementById(go.dataset.go); if (el) el.scrollIntoView({behavior:"smooth"}); return; }
+  const p = e.target.closest("[data-p]"), m = e.target.closest("[data-m]");
+  if (p) { cart[+p.dataset.p].q++; save(); renderMenu(); renderCart(); }
+  if (m) { const l = cart[+m.dataset.m]; l.q--; if (l.q <= 0) cart.splice(+m.dataset.m, 1); save(); renderMenu(); renderCart(); }
+  const c = e.target.closest("[data-close]"); if (c) hide("#" + c.closest(".sheet").id);
+  if (e.target.classList && e.target.classList.contains("sheet")) hide("#" + e.target.id);
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".sheet.show").forEach(s => hide("#" + s.id)); });
+$("#optForm").addEventListener("change", updOpt);
+$("#optForm").addEventListener("submit", e => { e.preventDefault(); confirmItem(); });
+$("#oPlus").addEventListener("click", () => { oq++; updOpt(); });
+$("#oMinus").addEventListener("click", () => { oq = Math.max(1, oq-1); updOpt(); });
+$("#oAdd").addEventListener("click", confirmItem);
+$("#openCart").addEventListener("click", () => { renderCart(); show("#cartSheet"); });
+$("#form").addEventListener("input", renderCart);
+$("#form").addEventListener("change", renderCart);
+$("#form").addEventListener("submit", e => e.preventDefault());
+$("#send").addEventListener("click", e => { buildLink(); if (e.currentTarget.dataset.msg) { e.preventDefault(); $("#err").textContent = e.currentTarget.dataset.msg; } });
+$("#q").addEventListener("input", renderMenu);
+$("#brindeBox").addEventListener("change", buildLink);
+const WNOTE = aberto === false ? "Estamos fechados agora, mas você já pode deixar o pedido pronto." : "O pedido abre no WhatsApp já escrito. É só tocar em enviar.";
+$("#wnote").textContent = WNOTE;
+
+const spy = new IntersectionObserver(es => es.forEach(en => {
+  if (en.isIntersecting) document.querySelectorAll("#cats a").forEach(a => {
+    const on = a.getAttribute("href") === "#" + en.target.id;
+    a.classList.toggle("act", on);
+    if (on) { const w = a.parentElement; w.scrollTo({left: a.offsetLeft - w.clientWidth/2 + a.offsetWidth/2, behavior:"smooth"}); }
+  });
+}), {rootMargin:"-35% 0px -60% 0px"});
+function watch(){ spy.disconnect(); document.querySelectorAll("section.cat").forEach(s => spy.observe(s)); }
+
+renderMenu(); renderCart();
+}
+</script>
+</body>
+</html>
