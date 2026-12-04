@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Comanda — Lancheria</title>
+<style>
+/* Comanda para impressora térmica de 80 mm (área útil de 72 mm).
+   Na tela: a comanda como papel, com dois botões grandes em cima. Na impressão: só a comanda. */
+@page { size: 80mm auto; margin: 0 }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:#d9d4cc;color:#000;font:16px/1.5 system-ui,sans-serif}
+.acoes{max-width:520px;margin:0 auto;padding:16px;display:grid;gap:12px}
+.acoes p{margin:0;font-size:15px;text-align:center;color:#333}
+.acoes button{border:0;border-radius:14px;min-height:64px;font:700 19px system-ui,sans-serif;cursor:pointer;color:#fff}
+.acoes .pago{background:#1b7f3b}.acoes .cobrar{background:#c2410c}
+.acoes button:focus-visible{outline:4px solid #000;outline-offset:2px}
+.papel{width:72mm;margin:8px auto 40px;background:#fff;padding:3mm 0;box-shadow:0 6px 24px #0003}
+.c{font:700 14.5px/1.35 "Courier New",Consolas,monospace;color:#000;padding:0 1mm;word-wrap:break-word;overflow-wrap:anywhere}
+.c h1{font:900 22px/1.1 "Courier New",monospace;text-align:center;margin:0;letter-spacing:1px}
+.c .cen{text-align:center}
+.c hr{border:0;border-top:2px dashed #000;margin:6px 0}
+.c .tipo{text-align:center;font-size:24px;font-weight:900;border:3px solid #000;padding:4px 0;margin:6px 0;letter-spacing:2px}
+.c .row{display:flex;justify-content:space-between;gap:6px}
+.c .row span:last-child{white-space:nowrap}
+.c .it{margin:4px 0}
+.c .it .nm{font-size:16px}
+.c .det{padding-left:12px;font-size:13.5px}
+.c .tot{font-size:22px;font-weight:900}
+.c .box{border:3px solid #000;text-align:center;padding:6px 4px;margin:8px 0;font-size:20px;font-weight:900}
+.c .box small{display:block;font-size:14px;font-weight:700}
+.c .lbl{font-size:12px;font-weight:400}
+.erro{max-width:520px;margin:40px auto;padding:24px;background:#fff;border-radius:16px;text-align:center;font-size:18px}
+@media print{
+  body{background:#fff}
+  .acoes,.erro{display:none!important}
+  .papel{margin:0;box-shadow:none;width:72mm;padding:0}
+}
+</style>
+</head>
+<body>
+<div class="acoes" id="acoes" hidden>
+  <p>Confira o pagamento e escolha:</p>
+  <button type="button" class="pago" id="bPago">✅ Pagamento confirmado — imprimir</button>
+  <button type="button" class="cobrar" id="bCobrar">💵 Cobrar na entrega — imprimir</button>
+</div>
+<div class="papel" id="papel" hidden><div class="c" id="c"></div></div>
+<div class="erro" id="erro" hidden>
+  <b>Não deu para abrir esta comanda.</b><br>
+  O link do pedido chegou incompleto ou quebrado. Confira o pedido direto na mensagem do WhatsApp.
+</div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brl = v => Number(v || 0).toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
+function ler(){
+  const p = new URLSearchParams(location.search).get("p");
+  if (!p) return null;
+  const b = p.replace(/-/g,"+").replace(/_/g,"/"), bin = atob(b + "===".slice((b.length + 3) % 4));
+  const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, ch => ch.charCodeAt(0))));
+  if (!o || !Array.isArray(o.it) || typeof o.t !== "number") return null;
+  return o;
+}
+let P = null;
+try { P = ler(); } catch(e) { P = null; }
+if (!P) { $("#erro").hidden = false; }
+else {
+  const entrega = P.r === "E", onde = entrega ? "na entrega" : "na retirada";
+  const trocoNum = P.tr ? parseFloat(String(P.tr).replace(/[^\d,.]/g,"").replace(/\.(?=\d{3}(\D|$))/g,"").replace(",", ".")) : NaN;
+  const linha = (a, b) => `<div class="row"><span>${a}</span><span>${b}</span></div>`;
+  let h = `<h1>LANCHERIA</h1><div class="cen">Pedido #${esc(P.n)}<br>${esc(P.d)}</div><div class="tipo">${entrega ? "ENTREGA" : "RETIRADA"}</div><hr>`;
+  h += P.it.map(i => `<div class="it">${linha(`<span class="nm">${esc(i[0])}x ${esc(i[1])}</span>`, brl(i[2]))}${(i[3] || []).map(d => `<div class="det">- ${esc(d)}</div>`).join("")}</div>`).join("");
+  if (P.br) h += `<div class="it"><span class="nm">BRINDE: ${esc(P.br)}</span></div>`;
+  h += `<hr>` + linha("Subtotal", brl(P.s));
+  if (P.ds) h += linha(esc(P.dn || "Desconto"), "-" + brl(P.ds));
+  if (entrega) h += linha("Entrega", P.tg ? "GRÁTIS" : P.tx == null ? "a confirmar" : brl(P.tx));
+  h += `<div class="row tot"><span>TOTAL</span><span>${brl(P.t)}${entrega && P.tx == null && !P.tg ? "+" : ""}</span></div>`;
+  h += `<div id="status"></div><hr>`;
+  h += `<div><span class="lbl">Cliente:</span> ${esc(P.c)}</div>`;
+  if (entrega) { h += `<div><span class="lbl">Bairro:</span> ${esc(P.b)}</div><div><span class="lbl">Endereço:</span> ${esc(P.e)}</div>`; }
+  h += `<div><span class="lbl">Pagamento:</span> ${esc(P.pg)}${P.pp ? " (pago pelo site)" : " " + onde}</div>`;
+  if (P.tr) h += `<div><span class="lbl">Troco para:</span> R$ ${esc(P.tr)}</div>`;
+  h += `<hr><div class="cen">Obrigado pela preferência!</div>`;
+  $("#c").innerHTML = h;
+  $("#papel").hidden = false; $("#acoes").hidden = false;
+  $("#bCobrar").textContent = "💵 Cobrar " + onde + " — imprimir";
+  document.title = "Comanda #" + P.n + " — Lancheria";
+
+  const imprimir = html => { $("#status").innerHTML = html; setTimeout(() => window.print(), 50); };
+  $("#bPago").addEventListener("click", () => imprimir(`<div class="box">${/pix/i.test(P.pg) ? "PAGO (PIX)" : "PAGO"}</div>`));
+  $("#bCobrar").addEventListener("click", () => {
+    let troco = "";
+    if (P.tr) troco = `<small>Levar troco p/ R$ ${esc(P.tr)}${trocoNum > P.t ? " (troco: " + brl(trocoNum - P.t) + ")" : trocoNum < P.t ? " (MENOR QUE O TOTAL: confirmar com o cliente)" : ""}</small>`;
+    imprimir(`<div class="box">COBRAR ${entrega ? "NA ENTREGA" : "NA RETIRADA"}<small>${esc(P.pg)} · ${brl(P.t)}${entrega && P.tx == null && !P.tg ? " + entrega" : ""}</small>${troco}</div>`);
+  });
+}
+}
+</script>
+</body>
+</html>

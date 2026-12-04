@@ -110,6 +110,10 @@ legend small{font-weight:400;color:var(--soft)}
 .tot{display:grid;gap:4px;margin:14px 0}
 .tot div{display:flex;justify-content:space-between;gap:12px}.tot .g{font-size:20px;font-weight:700;color:var(--yel)}
 .promo{background:#2a1d06;border:1px dashed var(--yel);border-radius:12px;padding:10px 12px;color:var(--yel);font-weight:600;font-size:14px;margin:0 0 12px}
+.promo.acabou{margin:12px 0 0;background:#3a1a12;border-color:#ff8a65;color:#ffb199}
+.item.off h3,.item.off p,.item.off .pr{opacity:.5}
+.esg{font-size:12px;font-weight:700;color:#ffb199;background:#3a1a12;border:1px solid #5a2a1c;border-radius:10px;padding:6px 8px;text-align:center;line-height:1.2;max-width:74px}
+.opt:has(input:disabled){opacity:.45;cursor:not-allowed}
 .err{color:#ff8a65;font-weight:600;min-height:1.5em;margin:10px 0 0}
 .send{display:block;text-align:center;text-decoration:none;background:var(--grn);color:#fff;border-radius:14px;padding:16px;font-weight:700;font-size:17px;margin-top:6px}
 .note{font-size:13px;color:var(--soft);margin-top:10px}
@@ -160,6 +164,7 @@ footer a{color:var(--yel)}
 <main class="wrap">
   <input class="search" id="q" type="search" placeholder="Buscar: bacon, frango, dog…" aria-label="Buscar no cardápio">
   <p class="info">Qualquer lanche pode vir <b>no prato</b>, sem pão. Escolha também alface ou rúcula na salada.</p>
+  <p class="promo acabou" id="acabouBox" hidden></p>
   <div id="menu"></div>
   <footer>
     <div class="brand">Lancheria</div>
@@ -235,6 +240,9 @@ const LOJA = {
      chave: CPF ou CNPJ só com números, e-mail, celular no formato +5518999999999, ou chave aleatória.
      nome e cidade: como aparecem no banco (sem acento; nome até 25 letras, cidade até 15). */
   pix: {chave: "", nome: "LANCHERIA", cidade: "PRES VENCESLAU"},
+  /* Planilha "Tem hoje?" do dono: cole aqui o link CSV (Arquivo → Compartilhar → Publicar na Web → CSV).
+     Vazio, ou se a planilha não abrir, o site mostra tudo como disponível. */
+  planilha: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTB6xfXKlaiFswRH07694cydPcqpPpHxxiy0hBrQf-YBgU8gG-TjP2foT8RvVTAV6Qqo54L-bzbhSWE/pub?output=csv",
   horarios: {0:[19,24],1:[19,24],2:[19,24],3:[19,24],4:[19,24],5:[19,24],6:[19,24]} // 0 = domingo; null = fechado
 };
 const BASE = "Pão de hambúrguer, catchup, batata palha";
@@ -327,6 +335,43 @@ const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 const ITEMS = {};
 CARDAPIO.forEach(c => c.itens = c.itens.map(a => { const it = {id:a[0], n:a[1], d:a[2], p:a[3], o:a[4]||{}, lanche:!!c.lanche, cid:c.id}; ITEMS[it.id] = it; return it; }));
 const needsOpts = it => it.lanche || it.o.v || it.o.ch;
+
+/* ===== Acabou hoje: lido da planilha do dono (LOJA.planilha). Se falhar, tudo fica disponível ===== */
+let ACABOU = new Set(), ACABOU_NOMES = [], planilhaLida = 0;
+const ALIAS = {"carne":"carne em cubos", "frango":"frango em cubos"}; // opções da Batata Especial seguem o acréscimo
+const chave = s => { const k = norm(String(s)).replace(/\s+/g," ").trim(); return ALIAS[k] || k; };
+const acabou = s => ACABOU.has(chave(s));
+const esgotado = it => acabou(it.n) || !!(it.o.ch && it.o.ch[1].every(acabou));
+function lerCSV(txt){
+  const rows = []; let row = [], cel = "", q = false;
+  for (let i = 0; i < txt.length; i++) {
+    const ch = txt[i];
+    if (q) { if (ch === '"') { if (txt[i+1] === '"') { cel += '"'; i++; } else q = false; } else cel += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ",") { row.push(cel); cel = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && txt[i+1] === "\n") i++; row.push(cel); rows.push(row); row = []; cel = ""; }
+    else cel += ch;
+  }
+  if (cel || row.length) { row.push(cel); rows.push(row); }
+  return rows;
+}
+async function lerPlanilha(){
+  const url = (LOJA.planilha || "").trim(); if (!url) return;
+  planilhaLida = Date.now();
+  try {
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(url + (url.includes("?") ? "&" : "?") + "t=" + Date.now(), {cache: "no-store", signal: ctl.signal});
+    clearTimeout(to);
+    if (!r.ok) return;
+    const rows = lerCSV(await r.text()); if (rows.length < 2) return;
+    const h = rows[0].map(x => chave(x));
+    let ci = h.indexOf("item"), cs = h.findIndex(x => x.startsWith("tem hoje")); if (ci < 0) ci = 0; if (cs < 0) cs = 2;
+    const set = new Set(), nomes = [];
+    rows.slice(1).forEach(l => { const n = (l[ci] || "").trim(); if (n && chave(l[cs] || "") === "acabou") { set.add(chave(n)); nomes.push(n); } });
+    ACABOU = set; ACABOU_NOMES = nomes;
+    aplicarAcabou();
+  } catch(e) { /* planilha fora do ar: o cardápio segue com tudo disponível */ }
+}
 const HOJE = new Date(), HOJE_K = HOJE.getFullYear() + "-" + (HOJE.getMonth()+1) + "-" + HOJE.getDate();
 const OF = OFERTAS[HOJE.getDay()];
 const naOferta = it => !!(OF && ((OF.itens && OF.itens.includes(it.id)) || (OF.cat && it.cid === OF.cat) || (OF.lanches && it.lanche)));
@@ -455,6 +500,7 @@ function renderMenu(){
     return `<section class="cat" id="${c.id}"><div class="ch">${c.img ? `<img src="${c.img}" alt="" loading="lazy">` : ""}<div><h2>${esc(c.cat)}</h2>${c.sub ? `<p>${esc(c.sub)}</p>` : ""}</div></div>${OF && c.itens.some(naOferta) ? `<p class="promo">Oferta de hoje: ${esc(OF.texto)}</p>` : ""}<div class="grid">${its.map(i => {
       const n = countOf(i.id);
       const preco = i.o.v ? i.o.v.map(v => v[0][0] + " " + brl(v[1])).join(" · ") : brl(i.p) + (naOferta(i) && !OF.lanches ? "<em>oferta de hoje</em>" : "");
+      if (esgotado(i)) return `<article class="item off"><h3>${esc(i.n)}</h3>${i.d ? `<p>${esc(i.d)}</p>` : ""}<div class="pr">${preco}</div><div class="ctl"><span class="esg">Esgotado hoje</span></div></article>`;
       return `<article class="item"><h3>${esc(i.n)}</h3>${i.d ? `<p>${esc(i.d)}</p>` : ""}<div class="pr">${preco}</div><div class="ctl"><button class="add" type="button" data-open="${i.id}" aria-label="Adicionar ${esc(i.n)}">+</button>${n ? `<span class="n">${n} na sacola</span>` : ""}</div></article>`;
     }).join("")}</div></section>`;
   }).join("");
@@ -481,16 +527,20 @@ function promoOf(){
 }
 function updOpt(){ $("#oQty").textContent = oq; $("#oAdd").textContent = "Adicionar · " + brl(optPrice() * oq - (promoUsada() ? 0 : promoOf())); }
 function openItem(id){
+  if (!ITEMS[id]) return;
+  if (esgotado(ITEMS[id])) { toast(ITEMS[id].n + " acabou hoje"); return; }
   cur = ITEMS[id]; oq = 1;
   if (!needsOpts(cur)) { addLine({id, det:[], unit:cur.p}, 1); return; }
   $("#optT").textContent = cur.n; $("#optD").textContent = cur.d;
   let h = "";
   if (cur.o.v) h += `<fieldset><legend>Tamanho</legend><div class="seg">${cur.o.v.map((v,i) => `<label class="opt"><input type="radio" name="v" value="${i}" ${i?"":"checked"}>${esc(v[0])}<em>${brl(v[1])}</em></label>`).join("")}</div></fieldset>`;
-  if (cur.o.ch) h += `<fieldset><legend>${esc(cur.o.ch[0])}</legend><div class="seg">${cur.o.ch[1].map((v,i) => `<label class="opt"><input type="radio" name="c" value="${esc(v)}" ${i?"":"checked"}>${esc(v)}</label>`).join("")}</div></fieldset>`;
+  if (cur.o.ch) { const fa = cur.o.ch[1].findIndex(v => !acabou(v));
+    h += `<fieldset><legend>${esc(cur.o.ch[0])}</legend><div class="seg">${cur.o.ch[1].map((v,i) => `<label class="opt"><input type="radio" name="c" value="${esc(v)}" ${acabou(v) ? "disabled" : i === fa ? "checked" : ""}>${esc(v)}${acabou(v) ? "<em>acabou</em>" : ""}</label>`).join("")}</div></fieldset>`; }
   if (cur.lanche) {
-    h += `<fieldset><legend>Salada</legend><div class="seg"><label class="opt"><input type="radio" name="s" value="Alface" checked>Alface</label><label class="opt"><input type="radio" name="s" value="Rúcula">Rúcula</label></div></fieldset>`;
+    const sal = ["Alface","Rúcula"], sf = sal.findIndex(v => !acabou(v));
+    h += `<fieldset><legend>Salada</legend>${sf < 0 ? `<p class="promo">Hoje acabou a salada: o lanche vai sem salada.</p>` : ""}<div class="seg">${sal.map((v,i) => `<label class="opt"><input type="radio" name="s" value="${v}" ${acabou(v) ? "disabled" : i === sf ? "checked" : ""}>${v}${acabou(v) ? "<em>acabou</em>" : ""}</label>`).join("")}</div></fieldset>`;
     h += `<fieldset><legend>Como servir</legend><div class="seg"><label class="opt"><input type="radio" name="pr" value="" checked>No pão</label><label class="opt"><input type="radio" name="pr" value="No prato (sem pão)">No prato, sem pão</label></div></fieldset>`;
-    h += `<fieldset><legend>Acréscimos <small>(opcional)</small></legend>${OF && OF.semAcrescimo && naOferta(cur) ? `<p class="promo">${esc(OF.chamada)}: para valer a oferta, o Dog vai sem acréscimo.</p>` : ""}${OF && OF.tipo === "acrescimo" && naOferta(cur) ? `<p class="promo">${promoUsada() ? `${esc(OF.chamada)}: a oferta já está em outro lanche da sacola (vale 1 lanche por pedido).` : `${esc(OF.chamada)}: ${OF.acrescimo ? "o acréscimo de " + esc(OF.acrescimo) : "o acréscimo mais caro"} sai por ${brl(OF.valor)}. Vale para 1 lanche por pedido.`}</p>` : ""}<div class="list">${ACRESCIMOS.map((a,i) => `<label class="opt"><input type="checkbox" name="a" value="${i}">${esc(a[0])}<em>+ ${brl(a[1])}</em></label>`).join("")}</div></fieldset>`;
+    h += `<fieldset><legend>Acréscimos <small>(opcional)</small></legend>${OF && OF.semAcrescimo && naOferta(cur) ? `<p class="promo">${esc(OF.chamada)}: para valer a oferta, o Dog vai sem acréscimo.</p>` : ""}${OF && OF.tipo === "acrescimo" && naOferta(cur) ? `<p class="promo">${promoUsada() ? `${esc(OF.chamada)}: a oferta já está em outro lanche da sacola (vale 1 lanche por pedido).` : `${esc(OF.chamada)}: ${OF.acrescimo ? "o acréscimo de " + esc(OF.acrescimo) : "o acréscimo mais caro"} sai por ${brl(OF.valor)}. Vale para 1 lanche por pedido.`}</p>` : ""}<div class="list">${ACRESCIMOS.map((a,i) => `<label class="opt"><input type="checkbox" name="a" value="${i}" ${acabou(a[0]) ? "disabled" : ""}>${esc(a[0])}<em>${acabou(a[0]) ? "acabou" : "+ " + brl(a[1])}</em></label>`).join("")}</div></fieldset>`;
   }
   h += `<div class="f"><label class="l" for="iobs">Observação deste item</label><input id="iobs" maxlength="120" placeholder="Ex.: sem cebola, bem passado"></div>`;
   $("#optForm").innerHTML = h;
@@ -501,6 +551,7 @@ function confirmItem(){
   const v = f.querySelector('input[name=v]:checked'); if (v) det.push(cur.o.v[+v.value][0]);
   const c = f.querySelector('input[name=c]:checked'); if (c) det.push(c.value);
   const s = f.querySelector('input[name=s]:checked'); if (s) det.push("Salada: " + s.value.toLowerCase());
+  else if (cur.lanche) det.push("Sem salada (acabou)");
   const pr = f.querySelector('input[name=pr]:checked'); if (pr && pr.value) det.push(pr.value);
   const ac = [...f.querySelectorAll('input[name=a]:checked')].map(a => ACRESCIMOS[+a.value][0]);
   if (ac.length) det.push("+ " + ac.join(", "));
@@ -515,6 +566,36 @@ function addLine(l, q){
   if (ex) ex.q += q; else cart.push({...l, q});
   save(); renderMenu(); renderCart();
   toast(q + "x " + ITEMS[l.id].n + " na sacola");
+}
+
+/* aplica o "Acabou hoje": aviso no topo, cardápio e sacola */
+function linhaAcabou(l){
+  const it = ITEMS[l.id];
+  if (esgotado(it)) return true;
+  return l.det.some(d => d.startsWith("+ ") ? d.slice(2).split(", ").some(acabou)
+    : !!(it.o.ch && it.o.ch[1].includes(d) && acabou(d)));
+}
+function aplicarAcabou(){
+  const box = $("#acabouBox");
+  box.hidden = !ACABOU_NOMES.length;
+  box.textContent = "Acabou hoje: " + ACABOU_NOMES.join(", ");
+  /* salada que acabou: troca pela outra, ou "Sem salada (acabou)", sem tirar o lanche */
+  let trocou = false;
+  cart.forEach(l => {
+    const i = l.det.findIndex(d => d.startsWith("Salada: "));
+    if (i < 0 || !acabou(l.det[i].slice(8))) return;
+    const alt = ["Alface","Rúcula"].find(v => !acabou(v));
+    l.det[i] = alt ? "Salada: " + alt.toLowerCase() : "Sem salada (acabou)";
+    l.k = l.id + "|" + l.det.join("|"); trocou = true;
+  });
+  cart = cart.reduce((acc, l) => { const ex = acc.find(x => x.k === l.k); if (ex) ex.q += l.q; else acc.push(l); return acc; }, []);
+  const tirar = cart.filter(linhaAcabou);
+  cart = cart.filter(l => !linhaAcabou(l)); save();
+  const avisos = [];
+  if (tirar.length) avisos.push("Tiramos da sacola o que acabou: " + [...new Set(tirar.map(l => ITEMS[l.id].n))].join(", ") + ".");
+  if (trocou) avisos.push("A salada dos lanches da sacola foi trocada, porque acabou.");
+  if (avisos.length) toast(avisos.join(" "));
+  renderMenu(); renderCart();
 }
 
 /* sacola */
@@ -582,7 +663,8 @@ function buildLink(){
   $("#wnote").textContent = pagaAgora() ? "Depois de enviar o pedido, mande o comprovante do Pix na conversa." : WNOTE;
   if (m) { a.href = "#"; return; }
   $("#err").textContent = "";
-  const L = ["*Pedido — " + LOJA.nome + "*", ""];
+  if (!NUM) NUM = novoNumero();
+  const L = ["*Pedido #" + NUM + " — " + LOJA.nome + "*", ""];
   cart.forEach(l => { L.push(l.q + "x " + ITEMS[l.id].n + " — " + brl(l.q*l.unit)); l.det.forEach(d => L.push("   • " + d)); });
   if (t.brindes) { L.push(t.brindes + "x " + OF.brinde + " — GRÁTIS (" + OF.chamada + ")"); if ($("#brSab")) L.push("   • Sabor: " + $("#brSab").value); }
   L.push("", "Subtotal: " + brl(t.sub));
@@ -595,11 +677,35 @@ function buildLink(){
     L.push("Pagamento: " + pag + (t.entrega ? " na entrega" : " na retirada"));
     const tr = $("#troco").value.trim(); if (pag === "Dinheiro" && tr) L.push("Troco para: R$ " + tr);
   }
+  const link = linkComanda(t, nome, addr, pag);
+  if (link) L.push("", "🖨️ Imprimir comanda:", link);
   a.href = "https://wa.me/" + LOJA.whatsapp.replace(/\D/g,"") + "?text=" + encodeURIComponent(L.join("\n"));
 }
 
+/* ===== Comanda para a impressora térmica (comanda.html). Os dados vão no próprio link: JSON → UTF-8 → base64url ===== */
+let NUM = "";
+const novoNumero = () => { const d = new Date(), p = n => String(n).padStart(2,"0"); return p(d.getHours()) + p(d.getMinutes()) + "-" + p(Math.floor(Math.random()*100)); };
+const b64url = s => { let bin = ""; new TextEncoder().encode(s).forEach(b => bin += String.fromCharCode(b)); return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); };
+function linkComanda(t, nome, addr, pag){
+  if (!/^https?:$/.test(location.protocol)) return "";
+  const d = new Date(), p = n => String(n).padStart(2,"0");
+  const P = {
+    n: NUM, d: p(d.getDate()) + "/" + p(d.getMonth()+1) + "/" + d.getFullYear() + " " + p(d.getHours()) + ":" + p(d.getMinutes()),
+    c: nome, r: t.entrega ? "E" : "R",
+    pg: pagaAgora() ? "Pix" : pag, pp: pagaAgora() ? 1 : 0,
+    it: cart.map(l => [l.q, ITEMS[l.id].n, +(l.q * l.unit).toFixed(2), l.det]),
+    s: +t.sub.toFixed(2), t: +t.total.toFixed(2)
+  };
+  if (t.entrega) { P.b = t.bairro; P.e = addr; P.tx = t.gratis ? 0 : t.combinar ? null : t.taxa; if (t.gratis) P.tg = OF.chamada; }
+  if (!pagaAgora() && pag === "Dinheiro" && $("#troco").value.trim()) P.tr = $("#troco").value.trim();
+  if (t.desc) { P.ds = +t.desc.toFixed(2); P.dn = OF.chamada; }
+  if (t.brindes) P.br = t.brindes + "x " + OF.brinde + " GRÁTIS (" + OF.chamada + ")" + ($("#brSab") ? " · " + $("#brSab").value : "");
+  const u = new URL("comanda.html", location.href); u.search = "?p=" + b64url(JSON.stringify(P)); u.hash = "";
+  return u.href;
+}
+
 /* pagamento */
-const pagaAgora = () => PIX_ON && document.querySelector('input[name=quando]:checked').value === "agora";
+const pagaAgora =() => PIX_ON && document.querySelector('input[name=quando]:checked').value === "agora";
 if (!PIX_ON) { $("#quandoBox").hidden = true; document.querySelector('input[name=quando][value=depois]').checked = true; }
 let pixAtual = "";
 function renderPix(t, m){
@@ -624,7 +730,7 @@ let last = null;
 function show(s){ last = document.activeElement; $(s).classList.add("show"); const x = $(s).querySelector("[data-close]"); if (x) x.focus(); }
 function hide(s){ $(s).classList.remove("show"); if (last && last.focus) last.focus(); }
 let tt;
-function toast(t){ const e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => e.classList.remove("show"), 1600); }
+function toast(t){ const e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => e.classList.remove("show"), Math.max(1600, t.length * 60)); }
 document.addEventListener("click", e => {
   if (e.target.closest("#pixCopy")) { copiarPix(); return; }
   const o = e.target.closest("[data-open]"); if (o) { openItem(o.dataset.open); return; }
@@ -645,7 +751,7 @@ $("#openCart").addEventListener("click", () => { renderCart(); show("#cartSheet"
 $("#form").addEventListener("input", renderCart);
 $("#form").addEventListener("change", renderCart);
 $("#form").addEventListener("submit", e => e.preventDefault());
-$("#send").addEventListener("click", e => { buildLink(); if (e.currentTarget.dataset.msg) { e.preventDefault(); $("#err").textContent = e.currentTarget.dataset.msg; } });
+$("#send").addEventListener("click", e => { NUM = novoNumero(); buildLink(); if (e.currentTarget.dataset.msg) { e.preventDefault(); $("#err").textContent = e.currentTarget.dataset.msg; } });
 $("#q").addEventListener("input", renderMenu);
 $("#brindeBox").addEventListener("change", buildLink);
 const WNOTE = aberto === false ? "Estamos fechados agora, mas você já pode deixar o pedido pronto." : "O pedido abre no WhatsApp já escrito. É só tocar em enviar.";
@@ -661,6 +767,8 @@ const spy = new IntersectionObserver(es => es.forEach(en => {
 function watch(){ spy.disconnect(); document.querySelectorAll("section.cat").forEach(s => spy.observe(s)); }
 
 renderMenu(); renderCart();
+lerPlanilha();
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - planilhaLida > 5*60*1000) lerPlanilha(); });
 }
 </script>
 </body>
