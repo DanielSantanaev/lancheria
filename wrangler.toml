@@ -1,0 +1,10 @@
+# Configuração do Cloudflare Pages (lancheriapv.pages.dev).
+# O site é estático; só a pasta functions/ roda no servidor (API dos pedidos para a impressora).
+name = "lancheriapv"
+pages_build_output_dir = "."
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lancheria-pedidos"
+database_id = "5dae942a-2f23-4752-a34c-941292eb9c73"

@@ -677,17 +677,15 @@ function buildLink(){
     L.push("Pagamento: " + pag + (t.entrega ? " na entrega" : " na retirada"));
     const tr = $("#troco").value.trim(); if (pag === "Dinheiro" && tr) L.push("Troco para: R$ " + tr);
   }
-  const link = linkComanda(t, nome, addr, pag);
-  if (link) L.push("", "🖨️ Imprimir comanda:", link);
   a.href = "https://wa.me/" + LOJA.whatsapp.replace(/\D/g,"") + "?text=" + encodeURIComponent(L.join("\n"));
 }
 
-/* ===== Comanda para a impressora térmica (comanda.html). Os dados vão no próprio link: JSON → UTF-8 → base64url ===== */
-let NUM = "";
+/* ===== Comanda da cozinha: quando o cliente toca em "Enviar pedido", o pedido vai para /api/pedido
+   e o computador da loja (painel.html) imprime sozinho. Se der erro, o site segue normal. ===== */
+let NUM = "", ULTIMO = "";
 const novoNumero = () => { const d = new Date(), p = n => String(n).padStart(2,"0"); return p(d.getHours()) + p(d.getMinutes()) + "-" + p(Math.floor(Math.random()*100)); };
-const b64url = s => { let bin = ""; new TextEncoder().encode(s).forEach(b => bin += String.fromCharCode(b)); return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); };
-function linkComanda(t, nome, addr, pag){
-  if (!/^https?:$/.test(location.protocol)) return "";
+function dadosComanda(){
+  const t = totals(), nome = $("#cli").value.trim(), addr = $("#addr").value.trim(), pag = document.querySelector('input[name=pag]:checked').value;
   const d = new Date(), p = n => String(n).padStart(2,"0");
   const P = {
     n: NUM, d: p(d.getDate()) + "/" + p(d.getMonth()+1) + "/" + d.getFullYear() + " " + p(d.getHours()) + ":" + p(d.getMinutes()),
@@ -700,8 +698,15 @@ function linkComanda(t, nome, addr, pag){
   if (!pagaAgora() && pag === "Dinheiro" && $("#troco").value.trim()) P.tr = $("#troco").value.trim();
   if (t.desc) { P.ds = +t.desc.toFixed(2); P.dn = OF.chamada; }
   if (t.brindes) P.br = t.brindes + "x " + OF.brinde + " GRÁTIS (" + OF.chamada + ")" + ($("#brSab") ? " · " + $("#brSab").value : "");
-  const u = new URL("comanda.html", location.href); u.search = "?p=" + b64url(JSON.stringify(P)); u.hash = "";
-  return u.href;
+  return P;
+}
+function mandarParaCozinha(P){
+  if (!/^https?:$/.test(location.protocol)) return;
+  try {
+    const corpo = JSON.stringify(P);
+    if (!(navigator.sendBeacon && navigator.sendBeacon("/api/pedido", new Blob([corpo], {type:"text/plain"}))))
+      fetch("/api/pedido", {method:"POST", body:corpo, keepalive:true}).catch(() => {});
+  } catch(e) {}
 }
 
 /* pagamento */
@@ -751,7 +756,15 @@ $("#openCart").addEventListener("click", () => { renderCart(); show("#cartSheet"
 $("#form").addEventListener("input", renderCart);
 $("#form").addEventListener("change", renderCart);
 $("#form").addEventListener("submit", e => e.preventDefault());
-$("#send").addEventListener("click", e => { NUM = novoNumero(); buildLink(); if (e.currentTarget.dataset.msg) { e.preventDefault(); $("#err").textContent = e.currentTarget.dataset.msg; } });
+$("#send").addEventListener("click", e => {
+  buildLink();
+  if (e.currentTarget.dataset.msg) { e.preventDefault(); $("#err").textContent = e.currentTarget.dataset.msg; return; }
+  /* Mesmo pedido tocado duas vezes: mesmo número, e a cozinha não imprime de novo */
+  const P = dadosComanda(), sig = JSON.stringify(Object.assign({}, P, {n:"", d:""}));
+  if (sig !== ULTIMO) { NUM = novoNumero(); ULTIMO = sig; }
+  buildLink(); P.n = NUM;
+  mandarParaCozinha(P);
+});
 $("#q").addEventListener("input", renderMenu);
 $("#brindeBox").addEventListener("change", buildLink);
 const WNOTE = aberto === false ? "Estamos fechados agora, mas você já pode deixar o pedido pronto." : "O pedido abre no WhatsApp já escrito. É só tocar em enviar.";

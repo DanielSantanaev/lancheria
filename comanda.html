@@ -67,7 +67,7 @@ function ler(){
 }
 let P = null;
 try { P = ler(); } catch(e) { P = null; }
-if (!P) { $("#erro").hidden = false; }
+if (!P) { $("#erro").hidden = false; if (parent !== window) parent.postMessage({comandaErro: 1}, location.origin); }
 else {
   const entrega = P.r === "E", onde = entrega ? "na entrega" : "na retirada";
   const trocoNum = P.tr ? parseFloat(String(P.tr).replace(/[^\d,.]/g,"").replace(/\.(?=\d{3}(\D|$))/g,"").replace(",", ".")) : NaN;
@@ -86,17 +86,25 @@ else {
   if (P.tr) h += `<div><span class="lbl">Troco para:</span> R$ ${esc(P.tr)}</div>`;
   h += `<hr><div class="cen">Obrigado pela preferência!</div>`;
   $("#c").innerHTML = h;
-  $("#papel").hidden = false; $("#acoes").hidden = false;
-  $("#bCobrar").textContent = "💵 Cobrar " + onde + " — imprimir";
+  $("#papel").hidden = false;
   document.title = "Comanda #" + P.n + " — Lancheria";
 
-  const imprimir = html => { $("#status").innerHTML = html; setTimeout(() => window.print(), 50); };
-  $("#bPago").addEventListener("click", () => imprimir(`<div class="box">${/pix/i.test(P.pg) ? "PAGO (PIX)" : "PAGO"}</div>`));
-  $("#bCobrar").addEventListener("click", () => {
+  const cobrar = () => {
     let troco = "";
     if (P.tr) troco = `<small>Levar troco p/ R$ ${esc(P.tr)}${trocoNum > P.t ? " (troco: " + brl(trocoNum - P.t) + ")" : trocoNum < P.t ? " (MENOR QUE O TOTAL: confirmar com o cliente)" : ""}</small>`;
-    imprimir(`<div class="box">COBRAR ${entrega ? "NA ENTREGA" : "NA RETIRADA"}<small>${esc(P.pg)} · ${brl(P.t)}${entrega && P.tx == null && !P.tg ? " + entrega" : ""}</small>${troco}</div>`);
-  });
+    return `<div class="box">COBRAR ${entrega ? "NA ENTREGA" : "NA RETIRADA"}<small>${esc(P.pg)} · ${brl(P.t)}${entrega && P.tx == null && !P.tg ? " + entrega" : ""}</small>${troco}</div>`;
+  };
+  if (new URLSearchParams(location.search).get("auto") === "1") {
+    /* Impressão automática (painel.html): sem botões. Pix pelo site ainda precisa do comprovante. */
+    $("#status").innerHTML = P.pp ? `<div class="box">PIX: CONFERIR COMPROVANTE<small>${brl(P.t)} · comprovante no WhatsApp</small></div>` : cobrar();
+    if (parent !== window) parent.postMessage({comandaPronta: P.n}, location.origin);
+  } else {
+    $("#acoes").hidden = false;
+    $("#bCobrar").textContent = "💵 Cobrar " + onde + " — imprimir";
+    const imprimir = html => { $("#status").innerHTML = html; setTimeout(() => window.print(), 50); };
+    $("#bPago").addEventListener("click", () => imprimir(`<div class="box">${/pix/i.test(P.pg) ? "PAGO (PIX)" : "PAGO"}</div>`));
+    $("#bCobrar").addEventListener("click", () => imprimir(cobrar()));
+  }
 }
 }
 </script>

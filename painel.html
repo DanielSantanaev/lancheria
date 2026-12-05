@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Impressão automática — Lancheria</title>
+<style>
+/* Painel do computador da loja: fica aberto e imprime cada pedido novo sozinho. */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#f4f1ec;color:#1c1917;font:16px/1.45 system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:0 0 14px}
+.st{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:16px;color:#fff;background:#1b7f3b;margin-bottom:12px}
+.st.erro{background:#b91c1c}.st.pausa{background:#a16207}
+.st b{font-size:20px;display:block}
+.st .bola{width:18px;height:18px;border-radius:50%;background:#fff;flex:none;animation:pulsa 1.6s infinite}
+.st.erro .bola,.st.pausa .bola{animation:none}
+@keyframes pulsa{50%{opacity:.35}}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+button{font:600 15px system-ui,sans-serif;border:0;border-radius:12px;padding:12px 16px;cursor:pointer;background:#e7e1d8;color:#1c1917}
+button.pri{background:#1c1917;color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+.lista{display:grid;gap:10px}
+.ped{display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 1px 3px #0001}
+.ped .q{flex:1;min-width:0}
+.ped .q b{font-size:17px}
+.ped .q span{display:block;color:#57534e;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:#dcfce7;color:#166534;white-space:nowrap}
+.tag.fila{background:#fef3c7;color:#92400e}.tag.falhou{background:#fee2e2;color:#991b1b}
+.vazio{color:#57534e;text-align:center;padding:30px 10px;background:#fff;border-radius:14px}
+.login{max-width:420px;margin:60px auto;background:#fff;border-radius:18px;padding:24px;box-shadow:0 4px 20px #0001}
+.login input{width:100%;font:700 22px/1 ui-monospace,Consolas,monospace;letter-spacing:2px;text-transform:uppercase;padding:14px;border:2px solid #d6d3d1;border-radius:12px;margin:10px 0 12px}
+.login .err{color:#b91c1c;min-height:1.4em;margin:0 0 8px}
+.dica{color:#57534e;font-size:14px;margin-top:22px}
+iframe.imp{position:fixed;left:-10000px;top:0;width:80mm;height:600px;border:0}
+</style>
+</head>
+<body>
+<main>
+  <form class="login" id="login" hidden>
+    <h1>Impressão automática</h1>
+    <label for="cod">Código da loja</label>
+    <input id="cod" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX">
+    <p class="err" id="lerr" role="alert"></p>
+    <button class="pri" type="submit">Entrar</button>
+    <p class="dica">O código é pedido só na primeira vez neste computador.</p>
+  </form>
+
+  <section id="app" hidden>
+    <h1>Lancheria · Impressão automática</h1>
+    <div class="st" id="st" role="status"><div class="bola"></div><div><b id="stT">Ligando…</b><span id="stS"></span></div></div>
+    <div class="bar">
+      <button type="button" id="bTeste">🖨️ Imprimir teste</button>
+      <button type="button" id="bPausa">⏸ Pausar impressão</button>
+    </div>
+    <div class="lista" id="lista"><p class="vazio">Nenhum pedido nas últimas 12 horas.</p></div>
+    <p class="dica">Deixe esta janela aberta. Cada pedido novo do site sai na impressora sozinho, com aviso sonoro. Para imprimir um pedido de novo, use o botão ao lado dele.</p>
+  </section>
+</main>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brl = v => Number(v || 0).toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
+const b64url = s => { let bin = ""; new TextEncoder().encode(s).forEach(b => bin += String.fromCharCode(b)); return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); };
+const hora = ms => new Date(ms).toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"});
+const KEY = "lancheriaPainelCodigo", INTERVALO = 5000, ATRASO_MAX = 6 * 3600e3;
+
+let codigo = localStorage.getItem(KEY) || "", ultimoId = 0, pausado = false, falhas = 0, timer = null;
+const pedidos = new Map();   // id → {id, criado, num, dados, estado: "fila"|"ok"|"falhou"}
+const fila = []; let imprimindo = false;
+
+/* ---- som de aviso ---- */
+let audio = null;
+function bip(){
+  try {
+    audio = audio || new AudioContext();
+    [0, .25].forEach(t => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; g.gain.value = .25; o.connect(g); g.connect(audio.destination); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + .18); });
+  } catch(e) {}
+}
+
+/* ---- manter a tela e o computador acordados enquanto o painel está aberto ---- */
+let trava = null;
+async function acordado(){ try { if (navigator.wakeLock && !trava && !document.hidden) { trava = await navigator.wakeLock.request("screen"); trava.addEventListener("release", () => trava = null); } } catch(e) {} }
+document.addEventListener("visibilitychange", acordado);
+
+/* ---- impressão: cada comanda num quadro novo (o Chrome limita print() repetido no mesmo quadro) ---- */
+function imprimirUm(dados){
+  return new Promise(res => {
+    const f = document.createElement("iframe"); f.className = "imp"; f.setAttribute("aria-hidden", "true"); f.tabIndex = -1;
+    let fim = false;
+    const acabar = ok => { if (fim) return; fim = true; window.removeEventListener("message", ouvir); clearTimeout(to); setTimeout(() => { f.remove(); res(ok); }, 1500); };
+    const ouvir = e => {
+      if (e.source !== f.contentWindow || e.origin !== location.origin) return;
+      if (e.data && e.data.comandaPronta) { try { f.contentWindow.focus(); f.contentWindow.print(); acabar(true); } catch(err) { acabar(false); } }
+      else acabar(false);
+    };
+    window.addEventListener("message", ouvir);
+    const to = setTimeout(() => acabar(false), 20000);
+    f.src = "comanda.html?auto=1&p=" + b64url(JSON.stringify(dados));
+    document.body.appendChild(f);
+  });
+}
+async function processar(){
+  if (imprimindo || pausado) return;
+  imprimindo = true;
+  while (fila.length && !pausado) {
+    const p = fila.shift();
+    const ok = await imprimirUm(p.dados);
+    if (p.id) {
+      p.estado = ok ? "ok" : "falhou";
+      if (ok) api("POST", {id: p.id}).catch(() => {});
+      desenhar();
+    }
+  }
+  imprimindo = false;
+}
+
+/* ---- conversa com o servidor ---- */
+async function api(metodo, corpo){
+  const r = await fetch(metodo === "GET" ? "/api/pedidos?desde=" + ultimoId : "/api/pedidos", {
+    method: metodo, cache: "no-store",
+    headers: Object.assign({"x-codigo": codigo}, corpo ? {"content-type": "application/json"} : {}),
+    body: corpo ? JSON.stringify(corpo) : undefined
+  });
+  if (r.status === 401) { sair("Código não aceito. Digite de novo."); throw new Error("codigo"); }
+  if (!r.ok) throw new Error("http " + r.status);
+  return r.json();
+}
+async function buscar(){
+  clearTimeout(timer);
+  try {
+    const r = await api("GET");
+    falhas = 0;
+    let novos = 0;
+    for (const p of r.pedidos) {
+      ultimoId = Math.max(ultimoId, p.id);
+      if (pedidos.has(p.id)) continue;
+      const item = Object.assign(p, {estado: p.impresso ? "ok" : "fila"});
+      pedidos.set(p.id, item);
+      if (!p.impresso) {
+        if (r.agora - p.criado < ATRASO_MAX) { fila.push(item); novos++; }
+        else item.estado = "falhou";
+      }
+    }
+    if (novos) bip();
+    status();
+    desenhar();
+    processar();
+  } catch(e) {
+    if (e.message !== "codigo") { falhas++; status(); }
+  }
+  if (codigo) timer = setTimeout(buscar, INTERVALO);
+}
+
+/* ---- tela ---- */
+function status(){
+  const st = $("#st");
+  st.className = "st" + (falhas >= 2 ? " erro" : pausado ? " pausa" : "");
+  $("#stT").textContent = falhas >= 2 ? "Sem conexão: tentando de novo…" : pausado ? "Impressão PAUSADA" : "Impressão automática LIGADA";
+  $("#stS").textContent = falhas >= 2 ? "Confira a internet do computador. Os pedidos não se perdem: saem quando voltar." : "Última conferência às " + new Date().toLocaleTimeString("pt-BR");
+}
+function desenhar(){
+  const l = [...pedidos.values()].sort((a, b) => b.id - a.id);
+  $("#lista").innerHTML = l.length ? l.map(p => {
+    const d = p.dados, tag = p.estado === "ok" ? `<span class="tag">Impresso ✓</span>` : p.estado === "fila" ? `<span class="tag fila">Imprimindo…</span>` : `<span class="tag falhou">Não impresso</span>`;
+    return `<div class="ped"><div class="q"><b>#${esc(p.num)} · ${hora(p.criado)} · ${esc(d.c)}</b><span>${d.r === "E" ? "Entrega" : "Retirada"} · ${brl(d.t)} · ${esc(d.pg)} · ${d.it.map(i => i[0] + "x " + i[1]).map(esc).join(", ")}</span></div>${tag}<button type="button" data-re="${p.id}">Imprimir de novo</button></div>`;
+  }).join("") : `<p class="vazio">Nenhum pedido nas últimas 12 horas.</p>`;
+}
+$("#lista").addEventListener("click", e => {
+  const b = e.target.closest("[data-re]"); if (!b) return;
+  const p = pedidos.get(+b.dataset.re); if (!p) return;
+  p.estado = "fila"; fila.push(p); desenhar(); processar();
+});
+$("#bTeste").addEventListener("click", () => {
+  const d = new Date(), z = n => String(n).padStart(2, "0");
+  fila.push({dados: {n: "TESTE", d: z(d.getDate()) + "/" + z(d.getMonth()+1) + "/" + d.getFullYear() + " " + z(d.getHours()) + ":" + z(d.getMinutes()), c: "Teste da impressora", r: "R", pg: "Dinheiro", pp: 0, it: [[1, "Comanda de teste", 0, ["Se você está lendo isto, a impressão automática funciona."]]], s: 0, t: 0}});
+  processar();
+});
+$("#bPausa").addEventListener("click", () => {
+  pausado = !pausado;
+  $("#bPausa").textContent = pausado ? "▶ Retomar impressão" : "⏸ Pausar impressão";
+  status(); processar();
+});
+
+/* ---- entrada com o código da loja ---- */
+function sair(msg){ codigo = ""; localStorage.removeItem(KEY); clearTimeout(timer); $("#app").hidden = true; $("#login").hidden = false; $("#lerr").textContent = msg || ""; $("#cod").focus(); }
+function entrar(){ $("#login").hidden = true; $("#app").hidden = false; acordado(); status(); buscar(); }
+$("#login").addEventListener("submit", async e => {
+  e.preventDefault();
+  codigo = $("#cod").value.trim().toUpperCase();
+  $("#lerr").textContent = "Conferindo…";
+  try {
+    const r = await fetch("/api/pedidos?desde=999999999", {cache: "no-store", headers: {"x-codigo": codigo}});
+    if (r.status === 401) { codigo = ""; $("#lerr").textContent = "Código errado. Confira e tente de novo."; return; }
+    if (!r.ok) throw new Error();
+    localStorage.setItem(KEY, codigo); $("#lerr").textContent = ""; entrar();
+  } catch(err) { codigo = ""; $("#lerr").textContent = "Sem conexão com o site. Confira a internet e tente de novo."; }
+});
+if (codigo) entrar(); else sair();
+}
+</script>
+</body>
+</html>
