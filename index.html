@@ -202,7 +202,7 @@ footer a{color:var(--yel)}
         </div>
       </fieldset>
       <div class="f"><label class="l" for="cli">Seu nome</label><input id="cli" autocomplete="name"></div>
-      <div id="endBox"><div class="f"><label class="l" for="bairro">Bairro</label><select id="bairro"></select></div><div class="f" id="outroBox" hidden><label class="l" for="bairroNome">Qual bairro?</label><input id="bairroNome"></div><div class="f" id="ruaBox" hidden><label class="l" for="addr">Rua, número e ponto de referência</label><input id="addr" autocomplete="street-address" placeholder="Ex.: Rua das Flores, 120, perto da praça"></div></div>
+      <div id="endBox"><div class="f"><label class="l" for="addr">Rua, número, bairro e ponto de referência</label><input id="addr" autocomplete="street-address" placeholder="Ex.: Rua das Flores, 120, Centro, perto da praça"></div></div>
       <fieldset id="quandoBox"><legend>Pagamento</legend>
         <div class="seg">
           <label class="opt"><input type="radio" name="quando" value="agora" checked>Pagar agora no Pix</label>
@@ -232,9 +232,7 @@ const LOJA = {
   nome: "Lancheria",
   whatsapp: "5518981546274",  // WhatsApp da Lancheria, que recebe os pedidos. Para testes: 5518996389266 (Daniel)
   endereco: "Avenida Tiradentes, 264 — Presidente Venceslau-SP",
-  taxaEntrega: 7,          // taxa padrão em reais, ou null = "a combinar"
-  taxasBairro: {"Venceslauville (Vencesville)":8,"Jardim Morada do Sol":8,"Recinto Faive (Five)":8}, // bairros com taxa diferente
-  bairros: ["Centro", "Chácara Barra Funda", "Chácara Santa Linda", "Chácara Santa Paula", "Chácara Vila Carmem", "Cidade Jardim", "Conjunto Habitacional Antônio Daraya Sobrinho", "Conjunto Habitacional Azuma Futigami", "Conjunto Habitacional Engenheiro Geraldo Arantes", "Conjunto Habitacional Frutuoso José Pires", "Conjunto Habitacional Watanabe", "Jardim Alvorada", "Jardim Arantes", "Jardim Aripuanã", "Jardim Coroados", "Jardim das Laranjeiras", "Jardim dos Eucaliptos", "Jardim Eldorado", "Jardim Esperança", "Jardim Europa", "Jardim Nova Ipanema", "Jardim Paulista", "Jardim Primavera", "Jardim Santa Lucília", "Jardim Santa Maria", "Jardim São João", "Jardim São Jorge", "Jardim São Paulo", "Loteamento Azenha", "Loteamento Regis Jorge", "Parque Antônio de Oliveira da Fonseca Pereira", "Parque Augusto Pereira", "Parque Bela Vista", "Parque Manoel Nunes", "Parque Nico Moré", "Parque São Francisco", "Residencial das Paineiras", "Residencial dos Ipês", "Residencial Flamboyant", "Residencial Iguatemi", "Residencial Matarazzo Village", "Residencial Morumbi", "Residencial Olga Rheingantz Elliz", "Residencial Petrona", "Residencial Petrona Garden", "Residencial Petrona II", "Residencial Roberto Máximo", "Vila Aureliano Cândido Rodrigues", "Vila Bandeirantes", "Vila Baruta", "Vila Carmem", "Vila Coimbra", "Vila Ernane Murad", "Vila Festi", "Vila Franca", "Vila Lírio", "Vila Luiza", "Vila Maria Zélia", "Vila Nova", "Vila Nunes", "Vila Oriental", "Vila Popular", "Vila Ramos", "Vila Ribeiro", "Vila Salles", "Vila Santa Filomena", "Vila Santa Paula", "Vila Senhor do Bonfim", "Vila Sumaré", "Vila Tropical"], // bairros atendidos com a taxa padrão
+  taxaEntrega: 8,          // taxa de entrega em reais, igual para todos os bairros; null = "a combinar"
   pedidoMinimo: 0,
   /* Pix pago pelo site, direto na chave da loja. Sem chave, o site só oferece pagar na entrega ou no local.
      chave: CPF ou CNPJ só com números, e-mail, celular no formato +5518999999999, ou chave aleatória.
@@ -475,9 +473,7 @@ function qrSvg(text){
 
 /* topo */
 if (LOJA.endereco) $("#end").textContent = LOJA.endereco;
-$("#taxa").textContent = LOJA.taxaEntrega == null ? "Taxa de entrega a combinar" : "Entrega a partir de " + brl(Math.min(LOJA.taxaEntrega, ...Object.values(LOJA.taxasBairro||{})));
-{ const tb = LOJA.taxasBairro || {}; const todos = [...new Set([...(LOJA.bairros||[]), ...Object.keys(tb)])].sort((a,b) => a.localeCompare(b,"pt-BR"));
-  $("#bairro").innerHTML = `<option value="">Escolha o seu bairro</option>` + todos.map(b => `<option value="${esc(b)}">${esc(b)} · ${brl(tb[b] != null ? tb[b] : LOJA.taxaEntrega)}</option>`).join("") + `<option value="__outro">Não achei meu bairro (taxa a confirmar)</option>`; }
+$("#taxa").textContent = LOJA.taxaEntrega == null ? "Taxa de entrega a combinar" : "Entrega " + brl(LOJA.taxaEntrega);
 let aberto = null;
 if (LOJA.horarios) {
   const hh = h => String(Math.floor(h)%24).padStart(2,"0") + ":" + String(Math.round(h%1*60)).padStart(2,"0");
@@ -602,10 +598,8 @@ function aplicarAcabou(){
 function totals(){
   const qtd = cart.reduce((s,l) => s + l.q, 0), sub = cart.reduce((s,l) => s + l.q * l.unit, 0);
   const entrega = document.querySelector('input[name=tipo]:checked').value === "Entrega";
-  const b = $("#bairro").value, tb = LOJA.taxasBairro || {};
-  const bairro = b === "__outro" ? $("#bairroNome").value.trim() : b;
-  const tx = !b || b === "__outro" ? null : tb[b] != null ? tb[b] : LOJA.taxaEntrega;
-  const combinar = entrega && b === "__outro";
+  const tx = LOJA.taxaEntrega;
+  const combinar = entrega && tx == null;
   let desc = 0, gratis = false, brindes = 0, dica = "";
   if (OF && OF.tipo === "acrescimo") {
     const ls = cart.filter(l => l.promo > 0);
@@ -623,7 +617,7 @@ function totals(){
     }
   }
   const taxa = entrega && tx != null && !gratis ? tx : 0;
-  return {qtd, sub, taxa, desc, gratis, brindes, dica, total: sub - desc + taxa, entrega, b, bairro, combinar: combinar && !gratis};
+  return {qtd, sub, taxa, desc, gratis, brindes, dica, total: sub - desc + taxa, entrega, combinar: combinar && !gratis};
 }
 function renderCart(){
   const t = totals();
@@ -631,12 +625,10 @@ function renderCart(){
   $("#barQty").textContent = "Ver sacola · " + t.qtd + (t.qtd === 1 ? " item" : " itens");
   $("#barTot").textContent = brl(t.sub);
   $("#lines").innerHTML = cart.length ? cart.map((l,i) => `<div class="line"><b>${esc(ITEMS[l.id].n)}</b><span class="v">${brl(l.q*l.unit)}</span>${l.det.length ? `<small>${esc(l.det.join(" · "))}</small>` : "<small></small>"}<div class="qty"><button type="button" data-m="${i}" aria-label="Tirar um">−</button><span>${l.q}</span><button type="button" data-p="${i}" aria-label="Mais um">+</button></div></div>`).join("") : `<p class="empty">Sua sacola está vazia.</p>`;
-  const taxaTxt = t.gratis ? "grátis (oferta)" : !t.b ? "escolha o bairro" : t.combinar ? "a confirmar" : brl(t.taxa);
+  const taxaTxt = t.gratis ? "grátis (oferta)" : t.combinar ? "a confirmar" : brl(t.taxa);
   const bb = $("#brindeBox"), sab = bb.querySelector("select") ? bb.querySelector("select").value : "";
   bb.innerHTML = (t.dica ? `<p class="promo">${esc(t.dica)}</p>` : "") + (t.brindes ? (OF.sabores ? `<div class="f"><label class="l" for="brSab">🎁 ${t.brindes}x ${esc(OF.brinde)} grátis: escolha o sabor</label><select id="brSab">${OF.sabores.map(x => `<option ${x === sab ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>` : `<p class="promo">🎁 Você ganhou ${t.brindes}x ${esc(OF.brinde)}!</p>`) : "");
-  $("#ruaBox").hidden = !t.b;
-  $("#outroBox").hidden = t.b !== "__outro";
-  $("#tot").innerHTML = `<div><span>Subtotal</span><span>${brl(t.sub)}</span></div>` + (t.desc ? `<div><span>${esc(OF.chamada)}</span><span>− ${brl(t.desc)}</span></div>` : "") + (t.entrega ? `<div><span>Entrega</span><span>${taxaTxt}</span></div>` : "") + `<div class="g"><span>Total</span><span>${brl(t.total)}${t.entrega && !t.gratis && (!t.b || t.combinar) ? " + entrega" : ""}</span></div>`;
+  $("#tot").innerHTML = `<div><span>Subtotal</span><span>${brl(t.sub)}</span></div>` + (t.desc ? `<div><span>${esc(OF.chamada)}</span><span>− ${brl(t.desc)}</span></div>` : "") + (t.entrega ? `<div><span>Entrega</span><span>${taxaTxt}</span></div>` : "") + `<div class="g"><span>Total</span><span>${brl(t.total)}${t.combinar ? " + entrega" : ""}</span></div>`;
   $("#endBox").hidden = !t.entrega;
   const agora = pagaAgora(), onde = t.entrega ? "na entrega" : "na retirada";
   $("#depoisTxt").textContent = "Pagar " + onde;
@@ -653,9 +645,7 @@ function buildLink(){
   if (!t.qtd) m = "Adicione pelo menos um item.";
   else if (LOJA.pedidoMinimo && t.sub < LOJA.pedidoMinimo) m = "Pedido mínimo de " + brl(LOJA.pedidoMinimo) + ".";
   else if (!nome) m = "Preencha seu nome.";
-  else if (t.entrega && !t.b) m = "Escolha o seu bairro.";
-  else if (t.entrega && !t.bairro) m = "Escreva o nome do seu bairro.";
-  else if (t.entrega && !addr) m = "Preencha o endereço de entrega.";
+  else if (t.entrega && !addr) m = "Preencha o endereço de entrega, com o bairro.";
   else if (pagaAgora() && t.combinar) m = "Com a taxa de entrega a confirmar, escolha pagar na entrega.";
   a.dataset.msg = m;
   renderPix(t, m);
@@ -669,9 +659,9 @@ function buildLink(){
   if (t.brindes) { L.push(t.brindes + "x " + OF.brinde + " — GRÁTIS (" + OF.chamada + ")"); if ($("#brSab")) L.push("   • Sabor: " + $("#brSab").value); }
   L.push("", "Subtotal: " + brl(t.sub));
   if (t.desc) L.push(OF.chamada + ": −" + brl(t.desc));
-  if (t.entrega) L.push("Entrega: " + (t.gratis ? "grátis (" + OF.chamada + ")" : t.combinar ? "a confirmar (bairro fora da lista)" : brl(t.taxa)));
+  if (t.entrega) L.push("Entrega: " + (t.gratis ? "grátis (" + OF.chamada + ")" : t.combinar ? "a confirmar" : brl(t.taxa)));
   L.push("*Total: " + brl(t.total) + (t.combinar ? " + entrega" : "") + "*", "", "Cliente: " + nome, "Recebimento: " + (t.entrega ? "Entrega" : "Retirada no local"));
-  if (t.entrega) { L.push("Bairro: " + t.bairro); L.push("Endereço: " + addr); }
+  if (t.entrega) L.push("Endereço: " + addr);
   if (pagaAgora()) { L.push("Pagamento: Pix pago pelo site — " + brl(t.total) + " (código " + PEDIDO_COD + ")"); L.push("Comprovante: vou mandar aqui na conversa"); }
   else {
     L.push("Pagamento: " + pag + (t.entrega ? " na entrega" : " na retirada"));
@@ -694,7 +684,7 @@ function dadosComanda(){
     it: cart.map(l => [l.q, ITEMS[l.id].n, +(l.q * l.unit).toFixed(2), l.det]),
     s: +t.sub.toFixed(2), t: +t.total.toFixed(2)
   };
-  if (t.entrega) { P.b = t.bairro; P.e = addr; P.tx = t.gratis ? 0 : t.combinar ? null : t.taxa; if (t.gratis) P.tg = OF.chamada; }
+  if (t.entrega) { P.e = addr; P.tx = t.gratis ? 0 : t.combinar ? null : t.taxa; if (t.gratis) P.tg = OF.chamada; }
   if (!pagaAgora() && pag === "Dinheiro" && $("#troco").value.trim()) P.tr = $("#troco").value.trim();
   if (t.desc) { P.ds = +t.desc.toFixed(2); P.dn = OF.chamada; }
   if (t.brindes) P.br = t.brindes + "x " + OF.brinde + " GRÁTIS (" + OF.chamada + ")" + ($("#brSab") ? " · " + $("#brSab").value : "");

@@ -81,7 +81,7 @@ else {
   h += `<div class="row tot"><span>TOTAL</span><span>${brl(P.t)}${entrega && P.tx == null && !P.tg ? "+" : ""}</span></div>`;
   h += `<div id="status"></div><hr>`;
   h += `<div><span class="lbl">Cliente:</span> ${esc(P.c)}</div>`;
-  if (entrega) { h += `<div><span class="lbl">Bairro:</span> ${esc(P.b)}</div><div><span class="lbl">Endereço:</span> ${esc(P.e)}</div>`; }
+  if (entrega) { h += (P.b ? `<div><span class="lbl">Bairro:</span> ${esc(P.b)}</div>` : "") + `<div><span class="lbl">Endereço:</span> ${esc(P.e)}</div>`; }
   h += `<div><span class="lbl">Pagamento:</span> ${esc(P.pg)}${P.pp ? " (pago pelo site)" : " " + onde}</div>`;
   if (P.tr) h += `<div><span class="lbl">Troco para:</span> R$ ${esc(P.tr)}</div>`;
   h += `<hr><div class="cen">Obrigado pela preferência!</div>`;
