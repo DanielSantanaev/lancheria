@@ -6,7 +6,13 @@
 <title>Lancheria — Cardápio</title>
 <meta name="description" content="Cardápio da Lancheria, hamburgueria express em Presidente Venceslau. Monte seu pedido e envie pelo WhatsApp.">
 <link rel="canonical" href="https://lancheriapv.pages.dev/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%94%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="48x48" href="/img/favicon-48.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lancheria">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0d0c0b">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
@@ -130,6 +136,22 @@ legend small{font-weight:400;color:var(--soft)}
 footer{margin-top:48px;padding:28px 0;border-top:1px solid var(--line);color:var(--soft);font-size:14px;display:grid;gap:6px}
 footer .brand{font-size:36px;text-shadow:none}
 footer a{color:var(--yel)}
+/* app no celular */
+.appbtn{display:inline-flex;align-items:center;gap:8px;margin:22px 0 0 10px;background:transparent;color:var(--yel);border:2px solid var(--yel);border-radius:14px;padding:12px 18px;font-weight:700;min-height:48px;vertical-align:top}
+.appbtn[hidden]{display:none}
+.steps{margin:14px 0 0;padding-left:22px;display:grid;gap:10px}
+.steps b{color:var(--yel)}
+/* sugestão de bebida na sacola */
+.upsell{margin:14px 0 4px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px}
+.upsell .t{margin:0 0 10px;font-weight:700}
+.upsell .l{display:grid;grid-template-columns:1fr;gap:8px}
+.upsell .l button{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card2);border:2px solid var(--line);border-radius:12px;padding:10px 12px;min-height:48px;font-weight:600;text-align:left}
+.upsell .l button em{font-style:normal;color:var(--yel);white-space:nowrap}
+.upsell .l button:active{border-color:var(--yel)}
+.upsell .no{margin-top:8px;background:none;border:0;color:var(--soft);font-size:14px;text-decoration:underline;padding:6px 0}
+/* assinatura do desenvolvedor */
+.dev{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:13px}
+.dev a{color:var(--ink);font-weight:600}
 @media(max-width:700px){.hero .wrap{grid-template-columns:1fr;padding-top:20px}.photo{order:-1;margin-bottom:22px}.brand{font-size:64px}}
 @media(prefers-reduced-motion:no-preference){.hero::after{background-size:200% 100%;animation:brasa 4s linear infinite}@keyframes brasa{to{background-position:200% 0}}}
 </style>
@@ -147,7 +169,7 @@ footer a{color:var(--yel)}
         <span class="pill">Av. Tiradentes, 264</span>
         <a class="pill" id="insta" href="https://www.instagram.com/lancheriapv/" target="_blank" rel="noopener">@lancheriapv</a>
       </div>
-      <a class="cta" href="#especiais">Ver cardápio</a>
+      <a class="cta" href="#especiais">Ver cardápio</a><button class="appbtn" id="appBtn" type="button" hidden>📲 Instalar o app</button>
     </div>
     <div class="photo">
       <img id="heroImg" src="img/bigbig.jpg" alt="Lanche Big Big da Lancheria com salsichas, ovos, carne, bacon e queijo" width="828" height="462">
@@ -171,6 +193,7 @@ footer a{color:var(--yel)}
     <div id="end"></div>
     <div>Instagram: <a href="https://www.instagram.com/lancheriapv/" target="_blank" rel="noopener">@lancheriapv</a></div>
     <div>Preços sujeitos a alteração. Confirme o valor final com a loja no WhatsApp.</div>
+    <div class="dev">Site e cardápio por <a href="https://wa.me/5518996389266?text=Oi%20Daniel!%20Vi%20o%20card%C3%A1pio%20da%20Lancheria%20e%20quero%20um%20assim%20para%20o%20meu%20neg%C3%B3cio." target="_blank" rel="noopener">Daniel Santana</a> · <a href="https://www.instagram.com/dan1elsantana/" target="_blank" rel="noopener">@dan1elsantana</a></div>
   </footer>
 </main>
 
@@ -192,6 +215,7 @@ footer a{color:var(--yel)}
   <div class="panel">
     <header><h2 id="cartT">Sua sacola</h2><button class="x" type="button" data-close aria-label="Fechar">✕</button></header>
     <div id="lines"></div>
+    <div id="upsell"></div>
     <div class="tot" id="tot"></div>
     <div id="brindeBox"></div>
     <form id="form" novalidate>
@@ -222,6 +246,18 @@ footer a{color:var(--yel)}
       <a class="send" id="send" href="#" target="_blank" rel="noopener">Enviar pedido pelo WhatsApp</a>
       <p class="note" id="wnote"></p>
     </form>
+  </div>
+</div>
+
+<div class="sheet" id="appSheet" role="dialog" aria-modal="true" aria-labelledby="appT">
+  <div class="panel">
+    <header><h2 id="appT">Lancheria na tela do celular</h2><button class="x" type="button" data-close aria-label="Fechar">✕</button></header>
+    <p class="d">Fica igual a um aplicativo: um toque e o cardápio abre.</p>
+    <ol class="steps">
+      <li>Toque no botão <b>Compartilhar</b> do Safari (o quadrado com a seta para cima, embaixo da tela).</li>
+      <li>Role e toque em <b>Adicionar à Tela de Início</b>.</li>
+      <li>Toque em <b>Adicionar</b>. Pronto!</li>
+    </ol>
   </div>
 </div>
 
@@ -625,6 +661,7 @@ function renderCart(){
   $("#barQty").textContent = "Ver sacola · " + t.qtd + (t.qtd === 1 ? " item" : " itens");
   $("#barTot").textContent = brl(t.sub);
   $("#lines").innerHTML = cart.length ? cart.map((l,i) => `<div class="line"><b>${esc(ITEMS[l.id].n)}</b><span class="v">${brl(l.q*l.unit)}</span>${l.det.length ? `<small>${esc(l.det.join(" · "))}</small>` : "<small></small>"}<div class="qty"><button type="button" data-m="${i}" aria-label="Tirar um">−</button><span>${l.q}</span><button type="button" data-p="${i}" aria-label="Mais um">+</button></div></div>`).join("") : `<p class="empty">Sua sacola está vazia.</p>`;
+  renderUpsell(t);
   const taxaTxt = t.gratis ? "grátis (oferta)" : t.combinar ? "a confirmar" : brl(t.taxa);
   const bb = $("#brindeBox"), sab = bb.querySelector("select") ? bb.querySelector("select").value : "";
   bb.innerHTML = (t.dica ? `<p class="promo">${esc(t.dica)}</p>` : "") + (t.brindes ? (OF.sabores ? `<div class="f"><label class="l" for="brSab">🎁 ${t.brindes}x ${esc(OF.brinde)} grátis: escolha o sabor</label><select id="brSab">${OF.sabores.map(x => `<option ${x === sab ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>` : `<p class="promo">🎁 Você ganhou ${t.brindes}x ${esc(OF.brinde)}!</p>`) : "");
@@ -638,6 +675,22 @@ function renderCart(){
   $("#trocoBox").hidden = agora || document.querySelector('input[name=pag]:checked').value !== "Dinheiro";
   buildLink();
 }
+/* ===== Sugestão de bebida: aparece na sacola quando tem comida e nenhuma bebida ===== */
+let upNao = false, UP = [];
+function renderUpsell(t){
+  const box = $("#upsell");
+  const comida = cart.filter(l => ITEMS[l.id].cid !== "bebidas").reduce((s,l) => s + l.q, 0);
+  const bebida = cart.some(l => ITEMS[l.id].cid === "bebidas");
+  if (upNao || !comida || bebida || t.brindes) { box.innerHTML = ""; UP = []; return; }
+  const lata = s => ({id:"lata", det:[s], nome:s + " lata", unit:ITEMS.lata.p, ok: !esgotado(ITEMS.lata) && !acabou(s)});
+  const garrafa = id => ({id, det:[], nome:ITEMS[id].n, unit:ITEMS[id].p, ok: !esgotado(ITEMS[id])});
+  /* 1 ou 2 lanches: latas primeiro; 3 ou mais: refrigerante de 2 litros primeiro */
+  const op = comida >= 3 ? [garrafa("coca2"), garrafa("guarana2"), lata("Coca-Cola")] : [lata("Coca-Cola"), lata("Guaraná"), garrafa("coca2")];
+  UP = op.filter(o => o.ok);
+  if (!UP.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="upsell"><p class="t">🥤 Vai uma bebida geladinha pra acompanhar?</p><div class="l">${UP.map((o,i) => `<button type="button" data-up="${i}">${esc(o.nome)}<em>+ ${brl(o.unit)}</em></button>`).join("")}</div><button type="button" class="no" data-upno>Agora não</button></div>`;
+}
+
 function buildLink(){
   const t = totals(), a = $("#send");
   const nome = $("#cli").value.trim(), addr = $("#addr").value.trim(), pag = document.querySelector('input[name=pag]:checked').value;
@@ -728,6 +781,9 @@ let tt;
 function toast(t){ const e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => e.classList.remove("show"), Math.max(1600, t.length * 60)); }
 document.addEventListener("click", e => {
   if (e.target.closest("#pixCopy")) { copiarPix(); return; }
+  const up = e.target.closest("[data-up]"); if (up) { const o = UP[+up.dataset.up]; if (o) addLine({id:o.id, det:o.det.slice(), unit:o.unit}, 1); return; }
+  if (e.target.closest("[data-upno]")) { upNao = true; renderCart(); return; }
+  if (e.target.closest("#appBtn")) { instalarApp(); return; }
   const o = e.target.closest("[data-open]"); if (o) { openItem(o.dataset.open); return; }
   const go = e.target.closest("[data-go]"); if (go) { const el = document.getElementById(go.dataset.go); if (el) el.scrollIntoView({behavior:"smooth"}); return; }
   const p = e.target.closest("[data-p]"), m = e.target.closest("[data-m]");
@@ -768,6 +824,23 @@ const spy = new IntersectionObserver(es => es.forEach(en => {
   });
 }), {rootMargin:"-35% 0px -60% 0px"});
 function watch(){ spy.disconnect(); document.querySelectorAll("section.cat").forEach(s => spy.observe(s)); }
+
+/* ===== App no celular: botão "Instalar o app" =====
+   Android/Chrome: abre a janela de instalação do próprio celular.
+   iPhone (Safari): mostra o passo a passo de "Adicionar à Tela de Início".
+   Já aberto como app: o botão não aparece. */
+const comoApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const iPhone = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let pedidoInstalar = null;
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js").catch(() => {});
+if (!comoApp && iPhone) $("#appBtn").hidden = false;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); pedidoInstalar = e; if (!comoApp) $("#appBtn").hidden = false; });
+window.addEventListener("appinstalled", () => { $("#appBtn").hidden = true; pedidoInstalar = null; toast("Pronto! A Lancheria está na sua tela inicial."); });
+async function instalarApp(){
+  if (pedidoInstalar) { pedidoInstalar.prompt(); try { await pedidoInstalar.userChoice; } catch(e) {} pedidoInstalar = null; $("#appBtn").hidden = true; return; }
+  if (iPhone) { show("#appSheet"); return; }
+  toast("No menu do navegador, toque em \"Instalar app\" ou \"Adicionar à tela inicial\".");
+}
 
 renderMenu(); renderCart();
 lerPlanilha();
