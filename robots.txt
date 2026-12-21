@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /api/
+
+Sitemap: https://cardapio.lancheriapv.com.br/sitemap.xml
