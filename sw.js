@@ -17,7 +17,7 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
-  if (/^\/(painel|comanda)/.test(url.pathname)) return; // telas da loja: sempre direto da internet
+  if (/^\/(painel|comanda|numeros)/.test(url.pathname)) return; // telas da loja: sempre direto da internet
   e.respondWith(
     fetch(req).then(res => {
       if (res.ok) { const copia = res.clone(); caches.open(CACHE).then(c => c.put(req, copia)).catch(() => {}); }

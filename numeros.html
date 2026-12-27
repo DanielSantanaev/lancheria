@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Números da Lancheria</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f4f1ec;color:#1c1917;font:16px/1.45 system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:24px;margin:0 0 16px}h2{font-size:18px;margin:32px 0 8px}
+.per{display:flex;gap:6px;margin-bottom:20px}
+button{font:600 15px system-ui,sans-serif;border:0;border-radius:10px;padding:11px 14px;min-height:44px;cursor:pointer;background:#e4ddd2;color:#1c1917}
+.per button{flex:1;padding:11px 4px}
+button[aria-pressed=true],.pri{background:#1c1917;color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dois div{background:#fff;border-radius:12px;padding:16px}.dois b{display:block;font-size:40px;line-height:1.1}
+table{width:100%;border-collapse:collapse}td,th{text-align:right;padding:10px 0;border-top:1px solid #d9d1c5;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}thead th{border:0;font-size:14px;color:#57534e}
+.dia{display:grid;grid-template-columns:52px 1fr 76px;gap:10px;align-items:center;padding:5px 0;font-size:14px}
+.dia i{display:block;height:14px;border-radius:3px;background:#d9530a;min-width:2px}.dia span:last-child{text-align:right}
+form{max-width:400px;margin:40px auto}input{width:100%;font:700 18px/1 ui-monospace,Consolas,monospace;text-transform:uppercase;padding:14px;border:2px solid #a8a29e;border-radius:10px;margin:8px 0 12px}
+.err{color:#b91c1c;min-height:1.4em}.dica{color:#57534e;font-size:14px;margin-top:28px}
+</style>
+</head>
+<body><main>
+<form id="login" hidden><h1>Números da Lancheria</h1><label for="cod">Código de acesso</label><input id="cod" autocomplete="off" spellcheck="false"><button class="pri">Ver números</button><p class="err" id="err" role="alert"></p></form>
+<section id="app" hidden>
+<h1>Números da Lancheria</h1>
+<div class="per" id="per"><button data-p="hoje">Hoje</button><button data-p="d7">7 dias</button><button data-p="d30">30 dias</button><button data-p="total">Total</button></div>
+<div class="dois"><div><b id="vis">0</b>visitas</div><div><b id="cli">0</b>cliques</div></div>
+<h2>Onde clicaram</h2>
+<table><thead><tr><th>Clique</th><th>Site</th><th>Cardápio</th></tr></thead><tbody id="tab"></tbody></table>
+<h2>Visitas nos últimos 14 dias</h2><div id="dias"></div>
+<p class="dica">Uma visita é contada uma vez por aba aberta. Neste aparelho, os seus acessos ao cardápio não entram na conta. Para tirar também os do site, <a href="https://lancheriapv.com.br/?naocontar" target="_blank" rel="noopener">abra este link uma vez</a>.</p>
+</section></main>
+<script>
+{
+const $=i=>document.getElementById(i),NOMES={cardapio:"Abrir o cardápio",pedido:"Enviar pedido",whatsapp:"WhatsApp",avaliar:"Avaliar no Google",instagram:"Instagram",mapa:"Mapa",daniel:"Seu contato no rodapé"};
+const le=()=>{try{return localStorage.getItem("codigo-cliques")||""}catch(e){return ""}},grava=v=>{try{v?localStorage.setItem("codigo-cliques",v):localStorage.removeItem("codigo-cliques")}catch(e){}};
+let cod=le(),D=null,per="hoje";
+function pinta(){
+  const v=(s,e)=>(D.totais.find(t=>t.site===s&&t.evento===e)||{})[per]||0,som=f=>D.totais.filter(f).reduce((a,t)=>a+t[per],0);
+  $("vis").textContent=som(t=>t.evento==="visita").toLocaleString("pt-BR");$("cli").textContent=som(t=>t.evento!=="visita").toLocaleString("pt-BR");
+  $("tab").innerHTML=`<tr><td>Visitas</td><td>${v("site","visita")}</td><td>${v("cardapio","visita")}</td></tr>`+Object.keys(NOMES).map(e=>`<tr><td>${NOMES[e]}</td><td>${e==="pedido"?"":v("site",e)}</td><td>${e==="cardapio"||e==="mapa"||e==="whatsapp"?"":v("cardapio",e)}</td></tr>`).join("");
+  document.querySelectorAll("#per button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===per));
+  const m=Math.max(1,...D.dias.map(d=>d.visitas)),l=[];
+  for(let i=0;i<14;i++){const k=new Date(Date.parse(D.hoje)-i*864e5).toISOString().slice(0,10),d=D.dias.find(x=>x.dia===k)||{visitas:0};l.push(`<div class="dia"><span>${k.slice(8)}/${k.slice(5,7)}</span><i style="width:${d.visitas/m*100}%"></i><span>${d.visitas}</span></div>`)}
+  $("dias").innerHTML=l.join("");
+}
+async function carrega(){
+  if(!cod){$("login").hidden=false;return}
+  try{
+    const r=await fetch("/api/cliques",{headers:{"x-codigo":cod},cache:"no-store"});
+    if(r.status===401){cod="";grava("");$("app").hidden=true;$("login").hidden=false;$("err").textContent="Código incorreto. Confira e tente de novo.";return}
+    if(!r.ok)throw 0;
+    D=await r.json();grava(cod);try{localStorage.setItem("nao-contar","1")}catch(e){}
+    $("login").hidden=true;$("app").hidden=false;pinta();
+  }catch(e){if(!D){$("login").hidden=false;$("err").textContent="Não foi possível carregar agora. Confira a internet e tente de novo."}}
+}
+$("per").onclick=e=>{const b=e.target.closest("button");if(b){per=b.dataset.p;pinta()}};
+$("login").onsubmit=e=>{e.preventDefault();$("err").textContent="";cod=$("cod").value.trim().toUpperCase().replace(/[^A-Z0-9-]/g,"");if(cod)carrega();else $("err").textContent="Digite o código."};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&D)carrega()});
+carrega();
+}
+</script></body></html>

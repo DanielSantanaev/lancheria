@@ -169,6 +169,7 @@ footer a{color:var(--yel)}
         <span class="pill">Av. Tiradentes, 264</span>
         <a class="pill" id="insta" href="https://www.instagram.com/lancheriapv/" target="_blank" rel="noopener">@lancheriapv</a>
         <a class="pill" href="https://lancheriapv.com.br/">Conheça a Lancheria</a>
+        <a class="pill" href="https://search.google.com/local/writereview?placeid=ChIJ95y6NwdlkZQRTgBYxXeUspw" target="_blank" rel="noopener">Avaliar no Google</a>
       </div>
       <a class="cta" href="#especiais">Ver cardápio</a><button class="appbtn" id="appBtn" type="button" hidden>📲 Instalar o app</button>
     </div>
@@ -194,6 +195,7 @@ footer a{color:var(--yel)}
     <div id="end"></div>
     <div>Site: <a href="https://lancheriapv.com.br/">lancheriapv.com.br</a></div>
     <div>Instagram: <a href="https://www.instagram.com/lancheriapv/" target="_blank" rel="noopener">@lancheriapv</a></div>
+    <div>Gostou do lanche? <a href="https://search.google.com/local/writereview?placeid=ChIJ95y6NwdlkZQRTgBYxXeUspw" target="_blank" rel="noopener">Avalie no Google</a></div>
     <div>Preços sujeitos a alteração. Confirme o valor final com a loja no WhatsApp.</div>
     <div class="dev">Site e cardápio por <a href="https://wa.me/5518996389266?text=Oi%20Daniel!%20Vi%20o%20card%C3%A1pio%20da%20Lancheria%20e%20quero%20um%20assim%20para%20o%20meu%20neg%C3%B3cio." target="_blank" rel="noopener">Daniel Santana</a> · <a href="https://www.instagram.com/dan1elsantana/" target="_blank" rel="noopener">@dan1elsantana</a></div>
   </footer>
@@ -848,6 +850,33 @@ renderMenu(); renderCart();
 lerPlanilha();
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - planilhaLida > 5*60*1000) lerPlanilha(); });
 }
+</script>
+<script>
+/* Contador de visitas e cliques (painel do Daniel em /numeros.html do cardápio).
+   Soma só a quantidade por dia: não guarda nome, telefone, IP nem cookie.
+   Para não contar um aparelho, abra o site uma vez com ?naocontar no fim do endereço. */
+(function () {
+  var URL_API = "/api/clique", SITE = "cardapio";
+  if (!/(^|\.)(lancheriapv\.com\.br|pages\.dev)$/.test(location.hostname)) return;
+  function guarda(tipo, chave, valor) { try { if (valor) window[tipo].setItem(chave, valor); return window[tipo].getItem(chave); } catch (e) { return null; } }
+  if (/[?&]naocontar\b/.test(location.search)) guarda("localStorage", "nao-contar", "1");
+  if (guarda("localStorage", "nao-contar")) return;
+  function conta(evento) {
+    try { if (navigator.sendBeacon) navigator.sendBeacon(URL_API, new Blob([JSON.stringify({ s: SITE, e: evento })], { type: "text/plain" })); } catch (e) {}
+  }
+  if (!guarda("sessionStorage", "visita-contada")) { guarda("sessionStorage", "visita-contada", "1"); conta("visita"); }
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest && ev.target.closest("a[href]"); if (!a) return;
+    var h = a.href;
+    if (a.id === "send") { if (!ev.defaultPrevented) conta("pedido"); }
+    else if (/5518996389266|dan1elsantana/.test(h)) conta("daniel");
+    else if (/writereview/.test(h)) conta("avaliar");
+    else if (/instagram\.com/.test(h)) conta("instagram");
+    else if (/wa\.me/.test(h)) conta("whatsapp");
+    else if (/google\.com\/maps/.test(h)) conta("mapa");
+    else if (SITE === "site" && /cardapio\.lancheriapv/.test(h)) conta("cardapio");
+  });
+})();
 </script>
 </body>
 </html>
